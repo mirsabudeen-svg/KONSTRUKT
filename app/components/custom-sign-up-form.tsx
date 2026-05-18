@@ -3,7 +3,9 @@
 import { useSignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { useState, type ComponentProps } from "react";
+
+type FormSubmitHandler = NonNullable<ComponentProps<"form">["onSubmit"]>;
 
 const inputClassName =
   "w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-zinc-500";
@@ -12,6 +14,12 @@ function getClerkErrorMessage(
   error: { longMessage?: string; message?: string } | null,
 ) {
   return error?.longMessage ?? error?.message ?? "Something went wrong.";
+}
+
+function emailNeedsVerification(
+  signUp: ReturnType<typeof useSignUp>["signUp"],
+) {
+  return signUp.unverifiedFields.includes("email_address");
 }
 
 export function CustomSignUpForm() {
@@ -28,7 +36,7 @@ export function CustomSignUpForm() {
 
   const isReady = fetchStatus !== "fetching";
 
-  const onSignUp = async (event: FormEvent<HTMLFormElement>) => {
+  const onSignUp: FormSubmitHandler = async (event) => {
     event.preventDefault();
     if (!isReady) return;
 
@@ -47,6 +55,17 @@ export function CustomSignUpForm() {
         return;
       }
 
+      if (emailNeedsVerification(signUp)) {
+        const { error: sendError } = await signUp.verifications.sendEmailCode();
+        if (sendError) {
+          setError(getClerkErrorMessage(sendError));
+          return;
+        }
+
+        setPendingVerification(true);
+        return;
+      }
+
       if (signUp.status === "complete") {
         const { error: finalizeError } = await signUp.finalize();
         if (finalizeError) {
@@ -57,19 +76,13 @@ export function CustomSignUpForm() {
         return;
       }
 
-      const { error: sendError } = await signUp.verifications.sendEmailCode();
-      if (sendError) {
-        setError(getClerkErrorMessage(sendError));
-        return;
-      }
-
-      setPendingVerification(true);
+      setError("Unable to continue sign-up. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const onVerify = async (event: FormEvent<HTMLFormElement>) => {
+  const onVerify: FormSubmitHandler = async (event) => {
     event.preventDefault();
     if (!isReady) return;
 
