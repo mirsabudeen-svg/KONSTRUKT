@@ -1,3 +1,5 @@
+export type StudentRole = "student" | "trainer" | "admin";
+
 export type StudentRecord = {
   id: string;
   clerk_id: string;
@@ -8,6 +10,7 @@ export type StudentRecord = {
   batch: string | null;
   trainer_name: string | null;
   progress_pct: number;
+  role?: StudentRole | null;
   models_generated?: number | null;
   prints_completed?: number | null;
   days_completed?: number | null;

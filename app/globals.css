@@ -81,3 +81,13 @@ a:hover {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+
+@keyframes ai-design-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-design-spinner {
+  animation: ai-design-spin 0.8s linear infinite;
+}

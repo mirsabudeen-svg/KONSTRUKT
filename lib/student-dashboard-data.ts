@@ -26,6 +26,7 @@ export const quickActions = [
     meta: "10 TOKENS",
     button: "START DESIGNING →",
     primary: true,
+    href: "/student/ai-design",
   },
   {
     title: "PRINT MONITOR",

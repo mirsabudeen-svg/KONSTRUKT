@@ -1,6 +1,7 @@
 "use client";
 
 import { useClerk, useUser } from "@clerk/nextjs";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { quickActions, trainingModules } from "@/lib/student-dashboard-data";
 import {
@@ -533,28 +534,51 @@ export default function StudentDashboardPage() {
                     {action.meta}
                   </p>
                 ) : null}
-                <button
-                  type="button"
-                  style={{
-                    fontFamily: "var(--font-primary)",
-                    fontWeight: 700,
-                    fontSize: 12,
-                    letterSpacing: "0.05em",
-                    padding: "10px 16px",
-                    background: "transparent",
-                    color: action.primary
-                      ? "var(--accent-intelligence)"
-                      : "var(--text-secondary)",
-                    border: action.primary
-                      ? "2px solid var(--accent-intelligence)"
-                      : "1px solid var(--border-default)",
-                    borderRadius: 2,
-                    cursor: "pointer",
-                    alignSelf: "flex-start",
-                  }}
-                >
-                  {action.button}
-                </button>
+                {"href" in action && action.href ? (
+                  <Link
+                    href={action.href}
+                    style={{
+                      fontFamily: "var(--font-primary)",
+                      fontWeight: 700,
+                      fontSize: 12,
+                      letterSpacing: "0.05em",
+                      padding: "10px 16px",
+                      background: "transparent",
+                      color: "var(--accent-intelligence)",
+                      border: "2px solid var(--accent-intelligence)",
+                      borderRadius: 2,
+                      cursor: "pointer",
+                      alignSelf: "flex-start",
+                      textDecoration: "none",
+                      display: "inline-block",
+                    }}
+                  >
+                    {action.button}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    style={{
+                      fontFamily: "var(--font-primary)",
+                      fontWeight: 700,
+                      fontSize: 12,
+                      letterSpacing: "0.05em",
+                      padding: "10px 16px",
+                      background: "transparent",
+                      color: action.primary
+                        ? "var(--accent-intelligence)"
+                        : "var(--text-secondary)",
+                      border: action.primary
+                        ? "2px solid var(--accent-intelligence)"
+                        : "1px solid var(--border-default)",
+                      borderRadius: 2,
+                      cursor: "pointer",
+                      alignSelf: "flex-start",
+                    }}
+                  >
+                    {action.button}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
