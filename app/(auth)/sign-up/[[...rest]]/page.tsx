@@ -1,13 +1,5 @@
 import { SignUp } from "@clerk/nextjs";
-
-const clerkAppearance = {
-  variables: {
-    colorBackground: "#000000",
-    colorText: "#ffffff",
-    colorInputBackground: "#111111",
-    colorInputText: "#ffffff",
-  },
-};
+import { clerkAppearance } from "@/lib/clerk-appearance";
 
 export default function SignUpPage() {
   return (

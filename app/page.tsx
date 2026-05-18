@@ -1,11 +1,10 @@
 import { currentUser } from "@clerk/nextjs/server";
+import { getUserEmail } from "@/lib/get-user-email";
 import { SignOutButton } from "./components/sign-out-button";
 
 export default async function HomePage() {
   const user = await currentUser();
-  const email =
-    user?.primaryEmailAddress?.emailAddress ??
-    user?.emailAddresses[0]?.emailAddress;
+  const email = user ? getUserEmail(user) : undefined;
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-black px-6 text-white">
