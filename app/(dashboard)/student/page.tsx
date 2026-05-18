@@ -1,7 +1,14 @@
 "use client";
 
 import { useClerk, useUser } from "@clerk/nextjs";
-import { quickActions, stats, trainingModules } from "@/lib/student-dashboard-data";
+import { useEffect, useMemo, useState } from "react";
+import { quickActions, trainingModules } from "@/lib/student-dashboard-data";
+import {
+  formatBadgeLabel,
+  formatBatchLabel,
+  formatTrainerLabel,
+  type StudentRecord,
+} from "@/lib/student";
 
 function getDisplayName(
   firstName: string | null | undefined,
@@ -19,21 +26,117 @@ function getDisplayName(
 export default function StudentDashboardPage() {
   const { isLoaded, user } = useUser();
   const { signOut } = useClerk();
+  const [student, setStudent] = useState<StudentRecord | null>(null);
+  const [studentLoading, setStudentLoading] = useState(true);
+  const [studentError, setStudentError] = useState<string | null>(null);
 
   const email =
     user?.primaryEmailAddress?.emailAddress ??
     user?.emailAddresses[0]?.emailAddress;
 
-  const displayName = getDisplayName(
+  const clerkDisplayName = getDisplayName(
     user?.firstName,
     user?.lastName,
     user?.username,
     email,
   );
 
-  const progress = 0;
+  const displayName = student?.name ?? clerkDisplayName;
+  const progress = student?.progress_pct ?? 0;
+  const badgeLabel = formatBadgeLabel(student?.badge_status);
+  const batchLabel = formatBatchLabel(student?.batch);
+  const trainerLabel = formatTrainerLabel(student?.trainer_name);
 
-  if (!isLoaded) {
+  const stats = useMemo(
+    () => [
+      {
+        label: "TOKENS REMAINING",
+        value: String(student?.tokens_remaining ?? 10),
+      },
+      {
+        label: "MODELS GENERATED",
+        value: String(student?.models_generated ?? 0),
+      },
+      {
+        label: "PRINTS COMPLETED",
+        value: String(student?.prints_completed ?? 0),
+      },
+      {
+        label: "DAYS COMPLETED",
+        value: String(student?.days_completed ?? 0),
+      },
+    ],
+    [student],
+  );
+
+  const quickActionsWithMeta = useMemo(
+    () =>
+      quickActions.map((action) =>
+        action.primary
+          ? {
+              ...action,
+              meta: `${student?.tokens_remaining ?? 10} TOKENS`,
+            }
+          : action,
+      ),
+    [student?.tokens_remaining],
+  );
+
+  useEffect(() => {
+    const clerkId = user?.id;
+    if (!isLoaded || !clerkId) return;
+
+    let cancelled = false;
+
+    async function syncStudent() {
+      setStudentLoading(true);
+      setStudentError(null);
+
+      try {
+        const response = await fetch("/api/students/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            clerk_id: clerkId,
+            email: email ?? "",
+            name: clerkDisplayName,
+          }),
+        });
+
+        const payload = (await response.json()) as StudentRecord & {
+          error?: string;
+        };
+
+        if (!response.ok) {
+          throw new Error(payload.error ?? "Failed to load student profile");
+        }
+
+        if (!cancelled) {
+          setStudent(payload);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setStudentError(
+            error instanceof Error
+              ? error.message
+              : "Failed to load student profile",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setStudentLoading(false);
+        }
+      }
+    }
+
+    syncStudent();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, user?.id, email, clerkDisplayName]);
+
+  if (!isLoaded || studentLoading) {
     return (
       <section
         style={{
@@ -47,6 +150,26 @@ export default function StudentDashboardPage() {
         }}
       >
         Loading dashboard...
+      </section>
+    );
+  }
+
+  if (studentError) {
+    return (
+      <section
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "var(--bg-primary)",
+          fontFamily: "var(--font-primary)",
+          color: "var(--color-error, #ff4444)",
+          padding: 24,
+          textAlign: "center",
+        }}
+      >
+        {studentError}
       </section>
     );
   }
@@ -158,7 +281,7 @@ export default function StudentDashboardPage() {
                 marginBottom: 24,
               }}
             >
-              FUTURE KONTRAKTOR
+              {badgeLabel}
             </span>
             <p
               style={{
@@ -233,7 +356,7 @@ export default function StudentDashboardPage() {
                 BATCH
               </p>
               <p style={{ margin: 0, color: "var(--text-primary)", fontWeight: 700, fontSize: 14 }}>
-                BATCH 01
+                {batchLabel}
               </p>
             </div>
             <div
@@ -254,8 +377,17 @@ export default function StudentDashboardPage() {
               >
                 TRAINER
               </p>
-              <p style={{ margin: 0, color: "var(--text-secondary)", fontWeight: 700, fontSize: 14 }}>
-                NOT ASSIGNED
+              <p
+                style={{
+                  margin: 0,
+                  color: student?.trainer_name
+                    ? "var(--text-primary)"
+                    : "var(--text-secondary)",
+                  fontWeight: 700,
+                  fontSize: 14,
+                }}
+              >
+                {trainerLabel}
               </p>
             </div>
           </aside>
@@ -362,7 +494,7 @@ export default function StudentDashboardPage() {
             QUICK ACTIONS
           </h2>
           <ul className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3">
-            {quickActions.map((action) => (
+            {quickActionsWithMeta.map((action) => (
               <li
                 key={action.title}
                 style={{

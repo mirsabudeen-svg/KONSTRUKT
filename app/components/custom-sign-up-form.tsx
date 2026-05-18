@@ -66,17 +66,13 @@ export function CustomSignUpForm() {
         return;
       }
 
-      if (signUp.status === "complete") {
-        const { error: finalizeError } = await signUp.finalize();
-        if (finalizeError) {
-          setError(getClerkErrorMessage(finalizeError));
-          return;
-        }
-        router.push("/");
+      const { error: finalizeError } = await signUp.finalize();
+      if (finalizeError) {
+        setError(getClerkErrorMessage(finalizeError));
         return;
       }
 
-      setError("Unable to continue sign-up. Please try again.");
+      router.push("/");
     } finally {
       setIsSubmitting(false);
     }
@@ -96,11 +92,6 @@ export function CustomSignUpForm() {
 
       if (verifyError) {
         setError(getClerkErrorMessage(verifyError));
-        return;
-      }
-
-      if (signUp.status !== "complete") {
-        setError("Verification incomplete. Please try again.");
         return;
       }
 
