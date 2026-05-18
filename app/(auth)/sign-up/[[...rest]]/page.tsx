@@ -12,7 +12,7 @@ const clerkAppearance = {
 export default function SignUpPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-black">
-      <SignUp appearance={clerkAppearance} />
+      <SignUp routing="path" path="/sign-up" appearance={clerkAppearance} />
     </main>
   );
 }

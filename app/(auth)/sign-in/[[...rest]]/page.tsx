@@ -12,7 +12,7 @@ const clerkAppearance = {
 export default function SignInPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-black">
-      <SignIn appearance={clerkAppearance} />
+      <SignIn routing="path" path="/sign-in" appearance={clerkAppearance} />
     </main>
   );
 }
