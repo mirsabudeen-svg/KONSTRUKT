@@ -1,8 +1,9 @@
 "use client";
 
+import { AccessToast } from "@/app/components/access-toast";
 import { useClerk, useUser } from "@clerk/nextjs";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { quickActions, trainingModules } from "@/lib/student-dashboard-data";
 import {
   formatBadgeLabel,
@@ -199,6 +200,9 @@ export default function StudentDashboardPage() {
           gap: 12,
         }}
       >
+        <Suspense fallback={null}>
+          <AccessToast />
+        </Suspense>
         <span
           style={{
             color: "var(--accent-intelligence)",

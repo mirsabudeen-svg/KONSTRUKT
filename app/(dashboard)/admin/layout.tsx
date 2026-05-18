@@ -2,7 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AdminSidebar } from "@/app/components/admin-sidebar";
-import { isAdmin } from "@/lib/admin-utils";
+import { checkAdminAccess } from "@/lib/check-admin";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { userId } = await auth();
@@ -11,10 +11,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     redirect("/sign-in");
   }
 
-  const allowed = await isAdmin(userId);
+  const { isAdmin } = await checkAdminAccess(userId);
 
-  if (!allowed) {
-    redirect("/unauthorized?from=admin");
+  if (!isAdmin) {
+    redirect("/student?error=admin-required");
   }
 
   return (

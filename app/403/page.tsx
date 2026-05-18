@@ -1,12 +1,12 @@
 import Link from "next/link";
 
-type UnauthorizedPageProps = {
+type ForbiddenPageProps = {
   searchParams: Promise<{ from?: string }>;
 };
 
-export default async function UnauthorizedPage({
+export default async function ForbiddenPage({
   searchParams,
-}: UnauthorizedPageProps) {
+}: ForbiddenPageProps) {
   const params = await searchParams;
   const from = params?.from;
 
@@ -23,7 +23,7 @@ export default async function UnauthorizedPage({
         padding: 24,
       }}
     >
-      <div
+      <section
         style={{
           maxWidth: 520,
           width: "100%",
@@ -32,46 +32,50 @@ export default async function UnauthorizedPage({
           borderRadius: "var(--radius-md)",
           padding: "var(--space-8)",
           textAlign: "center",
+          display: "flex",
+          flexDirection: "column",
+          gap: 16,
         }}
       >
         <p
           style={{
-            margin: "0 0 8px",
+            margin: 0,
             fontSize: 12,
             fontWeight: 700,
             letterSpacing: "0.1em",
             color: "var(--accent-mastery)",
           }}
         >
-          403 — FORBIDDEN
+          403
         </p>
         <h1
           style={{
-            margin: "0 0 12px",
+            margin: 0,
             fontSize: "1.5rem",
             fontWeight: 700,
             letterSpacing: "0.02em",
           }}
         >
-          You don&apos;t have access
+          ACCESS DENIED
         </h1>
         <p
           style={{
-            margin: "0 0 var(--space-6)",
+            margin: 0,
             color: "var(--text-body)",
             fontSize: 14,
             lineHeight: 1.5,
           }}
         >
           {from === "admin"
-            ? "The admin console requires an administrator account."
-            : "This area requires elevated permissions."}{" "}
+            ? "The admin console is restricted to administrator accounts."
+            : "You don't have permission to view this area."}{" "}
           If you believe this is a mistake, contact a KONSTRUKT admin.
         </p>
 
         <Link
           href="/student"
           style={{
+            alignSelf: "center",
             display: "inline-block",
             padding: "10px 16px",
             border: "2px solid var(--accent-intelligence)",
@@ -83,9 +87,9 @@ export default async function UnauthorizedPage({
             textDecoration: "none",
           }}
         >
-          ← BACK TO DASHBOARD
+          ← BACK TO STUDENT DASHBOARD
         </Link>
-      </div>
+      </section>
     </main>
   );
 }
