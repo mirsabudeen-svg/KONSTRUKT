@@ -21,28 +21,31 @@ export const trainingModules: TrainingModule[] = [
 
 export const quickActions = [
   {
-    title: "AI 3D Design",
+    title: "AI 3D DESIGN",
     description: "Generate 3D models with AI",
-    button: "Start Designing",
+    meta: "10 TOKENS",
+    button: "START DESIGNING →",
     primary: true,
   },
   {
-    title: "Print Monitor",
+    title: "PRINT MONITOR",
     description: "Watch your prints live",
-    button: "View Queue",
+    meta: null,
+    button: "VIEW QUEUE →",
     primary: false,
   },
   {
-    title: "Robot Code",
+    title: "ROBOT CODE",
     description: "Generate robot code with AI",
-    button: "Generate Code",
+    meta: null,
+    button: "GENERATE CODE →",
     primary: false,
   },
 ] as const;
 
 export const stats = [
-  { label: "Tokens Remaining", value: "10" },
-  { label: "Models Generated", value: "0" },
-  { label: "Prints Completed", value: "0" },
-  { label: "Days Completed", value: "0" },
+  { label: "TOKENS REMAINING", value: "10" },
+  { label: "MODELS GENERATED", value: "0" },
+  { label: "PRINTS COMPLETED", value: "0" },
+  { label: "DAYS COMPLETED", value: "0" },
 ] as const;
