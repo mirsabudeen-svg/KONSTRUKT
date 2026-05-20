@@ -2,7 +2,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ButtonLink } from "@/app/components/ui/button";
-import { getUserEmail } from "@/lib/get-user-email";
+
 export default async function HomePage() {
   const user = await currentUser();
 

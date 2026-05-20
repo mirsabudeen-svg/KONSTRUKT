@@ -70,12 +70,15 @@ export function DataTableRow({
 export function DataTableCell({
   children,
   className,
+  colSpan,
 }: {
   children: ReactNode;
   className?: string;
+  colSpan?: number;
 }) {
   return (
     <td
+      colSpan={colSpan}
       className={cn(
         "whitespace-nowrap px-4 py-3 text-[var(--text-sm)] text-[var(--text-body)]",
         className,

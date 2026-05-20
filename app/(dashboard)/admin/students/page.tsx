@@ -6,8 +6,20 @@ import {
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
 } from "react";
+import { PageHeader } from "@/app/components/layout/page-shell";
+import { Alert } from "@/app/components/ui/alert";
+import { Badge } from "@/app/components/ui/badge";
+import { Button, ButtonLink } from "@/app/components/ui/button";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableRow,
+} from "@/app/components/ui/data-table";
+import { Input, Select } from "@/app/components/ui/input";
 import type { StudentRecord } from "@/lib/student";
 
 type SortKey = "name" | "created_at" | "tokens_remaining";
@@ -19,41 +31,6 @@ const sortOptions: Array<{ value: SortKey; label: string }> = [
   { value: "created_at", label: "Date Joined" },
   { value: "tokens_remaining", label: "Tokens" },
 ];
-
-const cellStyle: CSSProperties = {
-  padding: "12px 16px",
-  fontSize: 13,
-  color: "var(--text-body)",
-  borderBottom: "1px solid var(--border-divider)",
-  whiteSpace: "nowrap",
-};
-
-const headerCellStyle: CSSProperties = {
-  padding: "12px 16px",
-  fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: "0.05em",
-  color: "var(--text-secondary)",
-  textAlign: "left",
-  background: "var(--bg-surface-2)",
-  borderBottom: "1px solid var(--border-default)",
-  whiteSpace: "nowrap",
-};
-
-const actionButtonStyle: CSSProperties = {
-  fontFamily: "var(--font-primary)",
-  fontWeight: 700,
-  fontSize: 11,
-  letterSpacing: "0.05em",
-  padding: "6px 10px",
-  background: "transparent",
-  color: "var(--accent-intelligence)",
-  border: "1px solid var(--accent-intelligence)",
-  borderRadius: "var(--radius-sm)",
-  cursor: "pointer",
-  textDecoration: "none",
-  whiteSpace: "nowrap",
-};
 
 function formatDate(value: string | undefined | null) {
   if (!value) return "—";
@@ -202,245 +179,111 @@ export default function AdminStudentsPage() {
   }
 
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
-      <header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <div>
-          <p
-            style={{
-              margin: "0 0 4px",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              color: "var(--text-secondary)",
-            }}
-          >
-            MANAGEMENT
-          </p>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 20,
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-              color: "var(--text-primary)",
-            }}
-          >
-            STUDENTS · {filtered.length}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={loadStudents}
-          style={{
-            ...actionButtonStyle,
-            padding: "8px 14px",
-          }}
-        >
-          REFRESH
-        </button>
-      </header>
+    <section className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="MANAGEMENT"
+        title={`Students · ${filtered.length}`}
+        actions={
+          <Button variant="outline" size="sm" onClick={loadStudents}>
+            REFRESH
+          </Button>
+        }
+      />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          flexWrap: "wrap",
-          alignItems: "center",
-        }}
-      >
-        <label
-          style={{
-            flex: "1 1 240px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 6,
-            fontSize: 11,
-            color: "var(--text-secondary)",
-            fontWeight: 700,
-            letterSpacing: "0.05em",
+      <div className="flex flex-wrap items-end gap-4">
+        <Input
+          label="SEARCH"
+          type="search"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
           }}
+          placeholder="Search by email or name"
+          className="min-w-[240px] flex-1"
+        />
+        <Select
+          label="SORT BY"
+          value={sort}
+          onChange={(event) => setSort(event.target.value as SortKey)}
         >
-          SEARCH
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Search students by email or name"
-            style={{
-              padding: "10px 12px",
-              background: "var(--bg-surface-1)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "var(--radius-md)",
-              color: "var(--text-primary)",
-              fontFamily: "var(--font-primary)",
-              fontSize: 13,
-            }}
-          />
-        </label>
-
-        <label
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 6,
-            fontSize: 11,
-            color: "var(--text-secondary)",
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-          }}
-        >
-          SORT BY
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            style={{
-              padding: "10px 12px",
-              background: "var(--bg-surface-1)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "var(--radius-md)",
-              color: "var(--text-primary)",
-              fontFamily: "var(--font-primary)",
-              fontSize: 13,
-              minWidth: 180,
-            }}
-          >
-            {sortOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+          {sortOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
       </div>
 
-      {error ? (
-        <div
-          role="alert"
-          style={{
-            padding: 12,
-            borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(255, 68, 68, 0.4)",
-            background: "rgba(255, 68, 68, 0.1)",
-            color: "#ff6b6b",
-            fontSize: 13,
-          }}
-        >
-          {error}
-        </div>
-      ) : null}
+      {error ? <Alert variant="error">{error}</Alert> : null}
 
-      <div
-        style={{
-          background: "var(--bg-surface-1)",
-          border: "1px solid var(--border-default)",
-          borderRadius: "var(--radius-md)",
-          overflowX: "auto",
-        }}
-      >
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            fontFamily: "var(--font-primary)",
-            minWidth: 960,
-          }}
-        >
-          <thead>
+      <DataTable>
+        <DataTableHead>
+          <tr>
+            <DataTableHeaderCell>EMAIL</DataTableHeaderCell>
+            <DataTableHeaderCell>NAME</DataTableHeaderCell>
+            <DataTableHeaderCell>BATCH</DataTableHeaderCell>
+            <DataTableHeaderCell>TOKENS</DataTableHeaderCell>
+            <DataTableHeaderCell>MODELS</DataTableHeaderCell>
+            <DataTableHeaderCell>STATUS</DataTableHeaderCell>
+            <DataTableHeaderCell>CREATED</DataTableHeaderCell>
+            <DataTableHeaderCell className="text-right">ACTIONS</DataTableHeaderCell>
+          </tr>
+        </DataTableHead>
+        <DataTableBody>
+          {loading && students.length === 0 ? (
             <tr>
-              <th style={headerCellStyle}>EMAIL</th>
-              <th style={headerCellStyle}>NAME</th>
-              <th style={headerCellStyle}>BATCH</th>
-              <th style={headerCellStyle}>TOKENS</th>
-              <th style={headerCellStyle}>MODELS</th>
-              <th style={headerCellStyle}>STATUS</th>
-              <th style={headerCellStyle}>CREATED</th>
-              <th style={{ ...headerCellStyle, textAlign: "right" }}>ACTIONS</th>
+              <DataTableCell colSpan={8} className="text-center">
+                Loading students…
+              </DataTableCell>
             </tr>
-          </thead>
-          <tbody>
-            {loading && students.length === 0 ? (
-              <tr>
-                <td colSpan={8} style={{ ...cellStyle, textAlign: "center" }}>
-                  Loading students…
-                </td>
-              </tr>
-            ) : paginated.length === 0 ? (
-              <tr>
-                <td colSpan={8} style={{ ...cellStyle, textAlign: "center" }}>
-                  No students match your search.
-                </td>
-              </tr>
-            ) : (
-              paginated.map((student) => {
-                const status = deriveStatus(student);
-                const isBusy = busyId === student.clerk_id;
-                return (
-                  <StudentRow
-                    key={student.id ?? student.clerk_id}
-                    student={student}
-                    status={status}
-                    isBusy={isBusy}
-                    onReset={() => handleResetTokens(student)}
-                    onDelete={() => handleDelete(student)}
-                  />
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+          ) : paginated.length === 0 ? (
+            <tr>
+              <DataTableCell colSpan={8} className="text-center">
+                No students match your search.
+              </DataTableCell>
+            </tr>
+          ) : (
+            paginated.map((student) => {
+              const status = deriveStatus(student);
+              const isBusy = busyId === student.clerk_id;
+              return (
+                <StudentRow
+                  key={student.id ?? student.clerk_id}
+                  student={student}
+                  status={status}
+                  isBusy={isBusy}
+                  onReset={() => handleResetTokens(student)}
+                  onDelete={() => handleDelete(student)}
+                />
+              );
+            })
+          )}
+        </DataTableBody>
+      </DataTable>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-          fontSize: 12,
-          color: "var(--text-secondary)",
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3 text-[var(--text-sm)] text-[var(--text-secondary)]">
         <span>
-          Page {currentPage} of {totalPages} · Showing{" "}
-          {paginated.length} of {filtered.length}
+          Page {currentPage} of {totalPages} · Showing {paginated.length} of{" "}
+          {filtered.length}
         </span>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
             disabled={currentPage === 1}
-            style={{
-              ...actionButtonStyle,
-              opacity: currentPage === 1 ? 0.5 : 1,
-              cursor: currentPage === 1 ? "not-allowed" : "pointer",
-            }}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
             ← PREV
-          </button>
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             disabled={currentPage === totalPages}
-            style={{
-              ...actionButtonStyle,
-              opacity: currentPage === totalPages ? 0.5 : 1,
-              cursor: currentPage === totalPages ? "not-allowed" : "pointer",
-            }}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
             NEXT →
-          </button>
+          </Button>
         </div>
       </div>
     </section>
@@ -460,106 +303,53 @@ function StudentRow({
   onReset: () => void;
   onDelete: () => void;
 }) {
-  const [hover, setHover] = useState(false);
   const isActive = status === "Active";
 
   return (
-    <tr
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        background: hover ? "var(--bg-surface-2)" : "transparent",
-        transition: "background var(--transition-fast)",
-      }}
-    >
-      <td style={cellStyle}>
+    <DataTableRow>
+      <DataTableCell>
         <Link
           href={`/admin/students/${encodeURIComponent(student.clerk_id)}`}
-          style={{
-            color: "var(--accent-intelligence)",
-            textDecoration: "none",
-            fontWeight: 700,
-          }}
+          className="font-bold text-[var(--accent-intelligence)]"
         >
           {student.email}
         </Link>
-      </td>
-      <td style={cellStyle}>{student.name || "—"}</td>
-      <td style={cellStyle}>{student.batch || "—"}</td>
-      <td style={cellStyle}>{student.tokens_remaining ?? 0}</td>
-      <td style={cellStyle}>{student.models_generated ?? 0}</td>
-      <td style={cellStyle}>
-        <span
-          style={{
-            display: "inline-block",
-            padding: "3px 8px",
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-            borderRadius: "var(--radius-sm)",
-            color: isActive
-              ? "var(--accent-intelligence)"
-              : "var(--text-secondary)",
-            background: isActive
-              ? "rgba(0, 229, 204, 0.08)"
-              : "rgba(255, 255, 255, 0.04)",
-            border: `1px solid ${
-              isActive ? "var(--border-emphasis)" : "var(--border-default)"
-            }`,
-          }}
-        >
-          {status.toUpperCase()}
-        </span>
-      </td>
-      <td style={cellStyle}>{formatDate(student.created_at)}</td>
-      <td
-        style={{
-          ...cellStyle,
-          textAlign: "right",
-        }}
-      >
-        <div
-          style={{
-            display: "inline-flex",
-            gap: 8,
-            justifyContent: "flex-end",
-            flexWrap: "wrap",
-          }}
-        >
-          <Link
+      </DataTableCell>
+      <DataTableCell>{student.name || "—"}</DataTableCell>
+      <DataTableCell>{student.batch || "—"}</DataTableCell>
+      <DataTableCell>{student.tokens_remaining ?? 0}</DataTableCell>
+      <DataTableCell>{student.models_generated ?? 0}</DataTableCell>
+      <DataTableCell>
+        <Badge variant={isActive ? "cyan" : "muted"}>{status.toUpperCase()}</Badge>
+      </DataTableCell>
+      <DataTableCell>{formatDate(student.created_at)}</DataTableCell>
+      <DataTableCell className="text-right">
+        <div className="inline-flex flex-wrap justify-end gap-2">
+          <ButtonLink
             href={`/admin/students/${encodeURIComponent(student.clerk_id)}`}
-            style={actionButtonStyle}
+            variant="outline"
+            size="sm"
           >
             VIEW
-          </Link>
-          <button
-            type="button"
-            onClick={onReset}
+          </ButtonLink>
+          <Button
+            variant="outline"
+            size="sm"
             disabled={isBusy}
-            style={{
-              ...actionButtonStyle,
-              opacity: isBusy ? 0.5 : 1,
-              cursor: isBusy ? "not-allowed" : "pointer",
-            }}
+            onClick={onReset}
           >
             RESET TOKENS
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
             disabled={isBusy}
-            style={{
-              ...actionButtonStyle,
-              color: "var(--accent-mastery)",
-              borderColor: "var(--accent-mastery)",
-              opacity: isBusy ? 0.5 : 1,
-              cursor: isBusy ? "not-allowed" : "pointer",
-            }}
+            onClick={onDelete}
           >
             DELETE
-          </button>
+          </Button>
         </div>
-      </td>
-    </tr>
+      </DataTableCell>
+    </DataTableRow>
   );
 }

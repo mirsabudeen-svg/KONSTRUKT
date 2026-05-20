@@ -8,7 +8,7 @@ import { useState, type ComponentProps } from "react";
 type FormSubmitHandler = NonNullable<ComponentProps<"form">["onSubmit"]>;
 
 const inputClassName =
-  "w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-zinc-500";
+  "w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2.5 font-mono text-[var(--text-sm)] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent-intelligence)] focus:shadow-[var(--shadow-focus)]";
 
 function getClerkErrorMessage(
   error: { longMessage?: string; message?: string } | null,
@@ -109,24 +109,29 @@ export function CustomSignUpForm() {
 
   if (!isReady) {
     return (
-      <div className="w-full max-w-sm text-center text-sm text-zinc-400">
+      <div className="w-full max-w-sm text-center text-[var(--text-sm)] text-[var(--text-secondary)]">
         Loading…
       </div>
     );
   }
 
+  const submitClassName =
+    "font-mono-label w-full rounded-[var(--radius-md)] border border-[var(--accent-intelligence)] bg-[var(--accent-intelligence)] px-4 py-2.5 text-xs font-bold text-[var(--text-inverse)] transition-[transform,opacity] hover:enabled:scale-[1.01] active:enabled:scale-[0.98] disabled:opacity-50";
+
   if (pendingVerification) {
     return (
-      <div className="w-full max-w-sm space-y-6">
+      <div className="card-premium w-full max-w-sm space-y-6 p-8">
         <div className="space-y-1 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
             Verify your email
           </h1>
-          <p className="text-sm text-zinc-400">Enter the code sent to {email}</p>
+          <p className="text-[var(--text-sm)] text-[var(--text-secondary)]">
+            Enter the code sent to {email}
+          </p>
         </div>
         <form onSubmit={onVerify} className="space-y-4">
           <div className="space-y-2">
-            <label htmlFor="code" className="text-sm text-zinc-300">
+            <label htmlFor="code" className="font-mono-label text-[10px] text-[var(--text-secondary)]">
               Verification code
             </label>
             <input
@@ -141,12 +146,8 @@ export function CustomSignUpForm() {
               className={inputClassName}
             />
           </div>
-          {error ? <p className="text-sm text-red-400">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-50"
-          >
+          {error ? <p className="text-[var(--text-sm)] text-[var(--accent-danger)]">{error}</p> : null}
+          <button type="submit" disabled={isSubmitting} className={submitClassName}>
             {isSubmitting ? "Verifying…" : "Verify email"}
           </button>
         </form>
@@ -155,16 +156,16 @@ export function CustomSignUpForm() {
   }
 
   return (
-    <div className="w-full max-w-sm space-y-6">
+    <div className="card-premium w-full max-w-sm space-y-6 p-8">
       <div className="space-y-1 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
           Create your account
         </h1>
-        <p className="text-sm text-zinc-400">Join KONSTRUKT</p>
+        <p className="text-[var(--text-sm)] text-[var(--text-secondary)]">Join KONSTRUKT</p>
       </div>
       <form onSubmit={onSignUp} className="space-y-4">
         <div className="space-y-2">
-          <label htmlFor="email" className="text-sm text-zinc-300">
+          <label htmlFor="email" className="font-mono-label text-[10px] text-[var(--text-secondary)]">
             Email
           </label>
           <input
@@ -179,7 +180,7 @@ export function CustomSignUpForm() {
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor="username" className="text-sm text-zinc-300">
+          <label htmlFor="username" className="font-mono-label text-[10px] text-[var(--text-secondary)]">
             Username
           </label>
           <input
@@ -208,18 +209,14 @@ export function CustomSignUpForm() {
             className={inputClassName}
           />
         </div>
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
+        {error ? <p className="text-[var(--text-sm)] text-[var(--accent-danger)]">{error}</p> : null}
+        <button type="submit" disabled={isSubmitting} className={submitClassName}>
           {isSubmitting ? "Creating account…" : "Continue"}
         </button>
       </form>
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-[var(--text-sm)] text-[var(--text-secondary)]">
         Already have an account?{" "}
-        <Link href="/sign-in" className="text-white hover:underline">
+        <Link href="/sign-in" className="text-[var(--accent-intelligence)] hover:underline">
           Sign in
         </Link>
       </p>
