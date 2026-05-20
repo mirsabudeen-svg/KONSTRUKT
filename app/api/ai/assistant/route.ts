@@ -17,11 +17,25 @@ export async function POST(req: Request) {
       });
     }
 
-    const { data: student } = await supabaseAdmin
+    const { data: student, error: studentError } = await supabaseAdmin
       .from("students")
       .select("*")
       .eq("clerk_id", userId)
       .single();
+
+    if (studentError) {
+      console.error("[AI Assistant] Student lookup failed:", studentError);
+      const isNotFound = studentError.code === "PGRST116";
+
+      return new Response(
+        JSON.stringify({
+          error: isNotFound
+            ? "Student not found"
+            : studentError.message ?? "Failed to load student profile",
+        }),
+        { status: isNotFound ? 404 : 500 },
+      );
+    }
 
     if (!student) {
       return new Response(JSON.stringify({ error: "Student not found" }), {

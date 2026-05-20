@@ -11,7 +11,8 @@ interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
-  timestamp: Date;
+  /** Set when the message is created on the client (avoids SSR hydration drift). */
+  timestamp?: Date;
 }
 
 const GREETING_MESSAGE: Message = {
@@ -19,7 +20,6 @@ const GREETING_MESSAGE: Message = {
   role: "assistant",
   content:
     "Hey — I'm KONSTRUKT, your AI learning assistant. I can help with modules, tokens, progress, and robotics concepts. What would you like to know?",
-  timestamp: new Date(),
 };
 
 export function AIChatWidget() {
@@ -132,20 +132,22 @@ export function AIChatWidget() {
                   <p className="text-[var(--text-sm)] leading-relaxed break-words whitespace-pre-wrap">
                     {message.content}
                   </p>
-                  <time
-                    className={cn(
-                      "mt-2 block text-[10px] opacity-70",
-                      message.role === "user"
-                        ? "text-[var(--text-inverse)]"
-                        : "text-[var(--text-muted)]",
-                    )}
-                    dateTime={message.timestamp.toISOString()}
-                  >
-                    {message.timestamp.toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </time>
+                  {message.timestamp ? (
+                    <time
+                      className={cn(
+                        "mt-2 block text-[10px] opacity-70",
+                        message.role === "user"
+                          ? "text-[var(--text-inverse)]"
+                          : "text-[var(--text-muted)]",
+                      )}
+                      dateTime={message.timestamp.toISOString()}
+                    >
+                      {message.timestamp.toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </time>
+                  ) : null}
                 </div>
               </motion.div>
             ))}
