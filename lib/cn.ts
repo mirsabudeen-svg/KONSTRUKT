@@ -1,3 +1,2 @@
-export function cn(...classes: (string | false | null | undefined)[]) {
-  return classes.filter(Boolean).join(" ");
-}
+/** @deprecated Prefer `@/lib/utils` — re-exported for legacy imports */
+export { cn } from "@/lib/utils";

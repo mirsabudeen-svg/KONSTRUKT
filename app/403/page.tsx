@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ButtonLink } from "@/app/components/ui/button";
 
 type ForbiddenPageProps = {

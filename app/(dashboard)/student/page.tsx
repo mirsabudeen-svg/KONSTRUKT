@@ -14,7 +14,6 @@ import { Badge } from "@/app/components/ui/badge";
 import { Button, ButtonLink } from "@/app/components/ui/button";
 import { MetricCard } from "@/app/components/ui/metric-card";
 import { useClerk, useUser } from "@clerk/nextjs";
-import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { quickActions, trainingModules } from "@/lib/student-dashboard-data";
 import {

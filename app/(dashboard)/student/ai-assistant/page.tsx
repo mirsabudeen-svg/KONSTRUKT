@@ -1,7 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AIChatWidget } from "@/app/components/ai-chat-widget";
 import { PageHeader, PageShell } from "@/app/components/layout/page-shell";
 import { PromptGeneratorTab } from "@/app/components/prompt-generator-tab";
 import { StudentStats } from "@/app/components/student-stats";

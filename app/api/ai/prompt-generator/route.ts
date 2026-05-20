@@ -6,6 +6,13 @@ import {
   scorePromptQuality,
 } from "@/lib/gripper-specs";
 
+interface GeneratePromptRequest {
+  userDescription: string;
+  armScale?: "small" | "medium" | "large";
+  purpose?: string;
+  material?: string;
+}
+
 export async function POST(req: Request) {
   try {
     const { userId } = await auth();
@@ -15,10 +22,20 @@ export async function POST(req: Request) {
       });
     }
 
-    const { userDescription, armScale = "medium", purpose = "STEM education", material = "PLA+" } = await req.json();
+    const {
+      userDescription,
+      armScale = "medium",
+      purpose = "STEM education",
+      material = "PLA+",
+    } = (await req.json()) as GeneratePromptRequest;
 
-    if (!userDescription) {
-      return new Response(JSON.stringify({ error: "userDescription is required" }), { status: 400 });
+    if (!userDescription || typeof userDescription !== "string") {
+      return new Response(
+        JSON.stringify({
+          error: "userDescription is required",
+        }),
+        { status: 400 }
+      );
     }
 
     const apiKey = process.env.OPENAI_API_KEY;
@@ -33,8 +50,17 @@ Your task: Convert student design ideas into structured engineering prompts for 
 MANDATORY GRIPPER SPECIFICATION (MUST ALWAYS INCLUDE):
 ${JSON.stringify(GRIPPER_ENGINEERING_SPEC, null, 2)}
 
+ENGINEERING CONSTRAINTS:
+- All parts must be 3D printable (FDM compatible)
+- Minimum wall thickness: 2.4mm
+- Designs must be manufacturable and assembly-ready
+- No decorative geometry - everything must be functional
+
 PROMPT TEMPLATE TO FOLLOW:
 ${PROMPT_TEMPLATE}
+
+VALIDATION RULES:
+${VALIDATION_CHECKLIST.map((rule) => `- ${rule.rule}`).join("\n")}
 
 When generating prompts:
 1. Understand what the student wants to build
@@ -43,13 +69,17 @@ When generating prompts:
 4. Ensure 3D printability and manufacturability
 5. Specify hardware compatibility
 6. Include assembly considerations
-7. Output a clean, copyable prompt that students can paste directly into the AI Design Studio`;
+7. Provide clear, detailed specifications
+
+Output a structured engineering prompt that a 3D model generation AI can follow to create a manufacturable, functional design.
+
+Format the output as a clean, copyable prompt that students can paste directly into the AI Design Studio.`;
 
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model: "gpt-4o-mini",
@@ -59,11 +89,12 @@ When generating prompts:
           {
             role: "user",
             content: `Student request: "${userDescription}"
+
 Arm scale: ${armScale}
 Purpose: ${purpose}
 Material: ${material}
 
-Generate a detailed engineering prompt for creating this robotic arm design that follows all mandatory specifications.`,
+Generate a detailed engineering prompt for creating a ${armScale}-scale robotic arm design that follows all mandatory specifications.`,
           },
         ],
       }),
@@ -77,7 +108,6 @@ Generate a detailed engineering prompt for creating this robotic arm design that
     const data = await response.json();
     const generatedPrompt = data.choices?.[0]?.message?.content || "";
 
-    // Validate the generated prompt
     const validation = scorePromptQuality(generatedPrompt);
 
     return new Response(
@@ -98,20 +128,25 @@ Generate a detailed engineering prompt for creating this robotic arm design that
         instructions: {
           title: "How to use this prompt:",
           steps: [
-            "1. Copy the generated prompt below",
+            "1. Copy the generated prompt below (full text)",
             "2. Go to AI 3D Design Studio",
             "3. Paste into the prompt area",
             "4. Click GENERATE",
+            "5. Your engineered design will be created",
           ],
+          note: "This prompt is structured to ensure your design is 3D printable and mechanically sound.",
         },
       }),
-      { headers: { "Content-Type": "application/json" } }
+      {
+        headers: { "Content-Type": "application/json" },
+      }
     );
   } catch (error) {
     console.error("[Prompt Generator Error]", error);
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : "Internal server error",
+        error:
+          error instanceof Error ? error.message : "Internal server error",
       }),
       { status: 500 }
     );

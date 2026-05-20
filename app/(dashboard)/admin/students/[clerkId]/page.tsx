@@ -1,49 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
+import { LoadingScreen, PageHeader } from "@/app/components/layout/page-shell";
+import { FadeUp } from "@/app/components/motion";
+import { Alert } from "@/app/components/ui/alert";
+import { Badge } from "@/app/components/ui/badge";
+import { Button, ButtonLink } from "@/app/components/ui/button";
+import { MetricCard } from "@/app/components/ui/metric-card";
+import { PremiumLink } from "@/components/ui/premium-link";
 import {
   formatRelativeTime,
   truncatePrompt,
   type AiGenerationRecord,
 } from "@/lib/ai-generation";
 import type { StudentRecord } from "@/lib/student";
-
-const outlineButton: CSSProperties = {
-  fontFamily: "var(--font-primary)",
-  fontWeight: 700,
-  fontSize: 12,
-  letterSpacing: "0.05em",
-  padding: "8px 14px",
-  background: "transparent",
-  color: "var(--accent-intelligence)",
-  border: "1px solid var(--accent-intelligence)",
-  borderRadius: "var(--radius-sm)",
-  cursor: "pointer",
-  textDecoration: "none",
-};
-
-const dangerButton: CSSProperties = {
-  ...outlineButton,
-  color: "var(--accent-mastery)",
-  borderColor: "var(--accent-mastery)",
-};
-
-const statBox: CSSProperties = {
-  background: "var(--bg-surface-1)",
-  border: "1px solid var(--border-default)",
-  borderRadius: "var(--radius-md)",
-  padding: "var(--space-6)",
-  display: "flex",
-  flexDirection: "column",
-  gap: 8,
-};
 
 type ApiResponse = {
   student: StudentRecord;
@@ -61,6 +32,29 @@ function formatDate(value: string | undefined | null) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function ProfileField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string | null | undefined;
+  mono?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <dt className="font-mono-label text-[10px] text-[var(--text-secondary)]">
+        {label}
+      </dt>
+      <dd
+        className={`m-0 text-[var(--text-sm)] text-[var(--text-primary)] ${mono ? "font-mono text-xs break-all" : ""}`}
+      >
+        {value || "—"}
+      </dd>
+    </div>
+  );
 }
 
 export default function AdminStudentDetailPage() {
@@ -98,7 +92,9 @@ export default function AdminStudentDetailPage() {
   }, [clerkId]);
 
   useEffect(() => {
-    loadStudent();
+    queueMicrotask(() => {
+      void loadStudent();
+    });
   }, [loadStudent]);
 
   async function handleResetTokens() {
@@ -157,32 +153,16 @@ export default function AdminStudentDetailPage() {
   }
 
   if (loading && !data) {
-    return (
-      <section style={{ color: "var(--text-secondary)", fontSize: 14 }}>
-        Loading student…
-      </section>
-    );
+    return <LoadingScreen message="Loading student…" />;
   }
 
   if (!data) {
     return (
-      <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <div
-          role="alert"
-          style={{
-            padding: 12,
-            borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(255, 68, 68, 0.4)",
-            background: "rgba(255, 68, 68, 0.1)",
-            color: "#ff6b6b",
-            fontSize: 13,
-          }}
-        >
-          {error ?? "Student not found."}
-        </div>
-        <Link href="/admin/students" style={outlineButton}>
+      <section className="flex flex-col gap-4">
+        <Alert variant="error">{error ?? "Student not found."}</Alert>
+        <ButtonLink href="/admin/students" variant="outline" size="sm">
           ← BACK TO STUDENTS
-        </Link>
+        </ButtonLink>
       </section>
     );
   }
@@ -193,174 +173,50 @@ export default function AdminStudentDetailPage() {
     .reduce((acc, generation) => acc + (generation.tokens_used ?? 0), 0);
 
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
-      <header style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <Link
-          href="/admin/students"
-          style={{
-            fontSize: 12,
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-            color: "var(--text-secondary)",
-            textDecoration: "none",
-          }}
-        >
-          ← BACK TO STUDENTS
-        </Link>
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 22,
-            fontWeight: 700,
-            letterSpacing: "0.02em",
-            color: "var(--text-primary)",
-          }}
-        >
-          {student.name || student.email}
-        </h2>
-        <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 13 }}>
-          {student.email}
-        </p>
-      </header>
+    <section className="flex flex-col gap-8">
+      <FadeUp>
+        <PageHeader
+          eyebrow={
+            <PremiumLink href="/admin/students" className="text-[10px]">
+              ← BACK TO STUDENTS
+            </PremiumLink>
+          }
+          title={student.name || student.email || "Student"}
+          description={student.email ?? undefined}
+        />
+      </FadeUp>
 
-      {error ? (
-        <div
-          role="alert"
-          style={{
-            padding: 12,
-            borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(255, 68, 68, 0.4)",
-            background: "rgba(255, 68, 68, 0.1)",
-            color: "#ff6b6b",
-            fontSize: 13,
-          }}
-        >
-          {error}
-        </div>
-      ) : null}
+      {error ? <Alert variant="error">{error}</Alert> : null}
 
-      <div
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        style={{ margin: 0 }}
-      >
-        <div style={statBox}>
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              color: "var(--text-secondary)",
-            }}
-          >
-            TOKENS REMAINING
-          </span>
-          <span
-            style={{
-              fontSize: 32,
-              fontWeight: 700,
-              color: "var(--accent-intelligence)",
-            }}
-          >
-            {student.tokens_remaining ?? 0}
-          </span>
-        </div>
-        <div style={statBox}>
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              color: "var(--text-secondary)",
-            }}
-          >
-            MODELS GENERATED
-          </span>
-          <span
-            style={{
-              fontSize: 32,
-              fontWeight: 700,
-              color: "var(--accent-intelligence)",
-            }}
-          >
-            {student.models_generated ?? 0}
-          </span>
-        </div>
-        <div style={statBox}>
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              color: "var(--text-secondary)",
-            }}
-          >
-            TOKENS SPENT (READY)
-          </span>
-          <span
-            style={{
-              fontSize: 32,
-              fontWeight: 700,
-              color: "var(--accent-intelligence)",
-            }}
-          >
-            {tokensUsedTotal}
-          </span>
-        </div>
-        <div style={statBox}>
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              color: "var(--text-secondary)",
-            }}
-          >
-            ROLE
-          </span>
-          <span
-            style={{
-              fontSize: 20,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              textTransform: "uppercase",
-            }}
-          >
-            {student.role ?? "student"}
-          </span>
-        </div>
-      </div>
+      <ul className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-4">
+        <li className="list-none">
+          <MetricCard
+            label="TOKENS REMAINING"
+            value={student.tokens_remaining ?? 0}
+          />
+        </li>
+        <li className="list-none">
+          <MetricCard
+            label="MODELS GENERATED"
+            value={student.models_generated ?? 0}
+          />
+        </li>
+        <li className="list-none">
+          <MetricCard label="TOKENS SPENT (READY)" value={tokensUsedTotal} />
+        </li>
+        <li className="list-none">
+          <MetricCard
+            label="ROLE"
+            value={(student.role ?? "student").toUpperCase()}
+          />
+        </li>
+      </ul>
 
-      <div
-        style={{
-          background: "var(--bg-surface-1)",
-          border: "1px solid var(--border-default)",
-          borderRadius: "var(--radius-md)",
-          padding: "var(--space-6)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-        }}
-      >
-        <h3
-          style={{
-            margin: 0,
-            fontSize: 14,
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-            color: "var(--text-primary)",
-          }}
-        >
+      <article className="card-premium flex flex-col gap-4 p-6">
+        <h3 className="font-mono-label m-0 text-xs text-[var(--text-primary)]">
           PROFILE
         </h3>
-        <dl
-          style={{
-            margin: 0,
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 16,
-            fontSize: 13,
-          }}
-        >
+        <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
           <ProfileField label="Batch" value={student.batch} />
           <ProfileField label="Trainer" value={student.trainer_name} />
           <ProfileField label="Badge" value={student.badge_status} />
@@ -372,121 +228,49 @@ export default function AdminStudentDetailPage() {
           <ProfileField label="Clerk ID" value={student.clerk_id} mono />
         </dl>
 
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            onClick={handleResetTokens}
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="outline"
+            size="sm"
             disabled={busy}
-            style={{
-              ...outlineButton,
-              opacity: busy ? 0.5 : 1,
-              cursor: busy ? "not-allowed" : "pointer",
-            }}
+            onClick={handleResetTokens}
           >
             RESET TOKENS TO 10
-          </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={busy}
-            style={{
-              ...dangerButton,
-              opacity: busy ? 0.5 : 1,
-              cursor: busy ? "not-allowed" : "pointer",
-            }}
-          >
+          </Button>
+          <Button variant="danger" size="sm" disabled={busy} onClick={handleDelete}>
             DELETE STUDENT
-          </button>
+          </Button>
         </div>
-      </div>
+      </article>
 
-      <div
-        style={{
-          background: "var(--bg-surface-1)",
-          border: "1px solid var(--border-default)",
-          borderRadius: "var(--radius-md)",
-          padding: "var(--space-6)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-        }}
-      >
-        <h3
-          style={{
-            margin: 0,
-            fontSize: 14,
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-            color: "var(--text-primary)",
-          }}
-        >
+      <article className="card-premium flex flex-col gap-4 p-6">
+        <h3 className="font-mono-label m-0 text-xs text-[var(--text-primary)]">
           GENERATION HISTORY · {generations.length}
         </h3>
 
         {generations.length === 0 ? (
-          <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 13 }}>
+          <p className="m-0 text-[var(--text-sm)] text-[var(--text-secondary)]">
             No generations yet.
           </p>
         ) : (
-          <ul
-            style={{
-              listStyle: "none",
-              margin: 0,
-              padding: 0,
-              display: "flex",
-              flexDirection: "column",
-              gap: 12,
-            }}
-          >
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {generations.map((generation) => (
               <li
                 key={generation.id}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 6,
-                  padding: 12,
-                  borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--border-divider)",
-                  background: "var(--bg-surface-2)",
-                }}
+                className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--border-divider)] bg-[var(--bg-surface-2)] p-4"
               >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      letterSpacing: "0.05em",
-                      padding: "3px 8px",
-                      borderRadius: "var(--radius-sm)",
-                      color:
-                        generation.status === "ready"
-                          ? "var(--accent-intelligence)"
-                          : "var(--accent-mastery)",
-                      border: `1px solid ${
-                        generation.status === "ready"
-                          ? "var(--border-emphasis)"
-                          : "rgba(245, 166, 35, 0.4)"
-                      }`,
-                      background:
-                        generation.status === "ready"
-                          ? "rgba(0, 229, 204, 0.08)"
-                          : "rgba(245, 166, 35, 0.08)",
-                    }}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Badge
+                    variant={
+                      generation.status === "ready" ? "cyan" : "amber"
+                    }
                   >
                     {generation.status.toUpperCase()}
-                  </span>
-                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                  </Badge>
+                  <span className="text-xs text-[var(--text-secondary)]">
                     {formatRelativeTime(generation.created_at)}
                   </span>
-                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                  <span className="text-xs text-[var(--text-secondary)]">
                     {generation.tokens_used} tokens
                   </span>
                   {generation.model_url ? (
@@ -494,67 +278,20 @@ export default function AdminStudentDetailPage() {
                       href={generation.model_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{
-                        ...outlineButton,
-                        padding: "4px 10px",
-                        fontSize: 11,
-                      }}
+                      className="font-mono-label text-[10px] text-[var(--accent-intelligence)] hover:underline"
                     >
                       OPEN MODEL
                     </a>
                   ) : null}
                 </div>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 13,
-                    color: "var(--text-body)",
-                    lineHeight: 1.4,
-                  }}
-                >
+                <p className="m-0 text-[var(--text-sm)] leading-relaxed text-[var(--text-body)]">
                   {truncatePrompt(generation.prompt, 160)}
                 </p>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </article>
     </section>
-  );
-}
-
-function ProfileField({
-  label,
-  value,
-  mono = false,
-}: {
-  label: string;
-  value: string | null | undefined;
-  mono?: boolean;
-}) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <dt
-        style={{
-          fontSize: 10,
-          fontWeight: 700,
-          letterSpacing: "0.05em",
-          color: "var(--text-secondary)",
-        }}
-      >
-        {label.toUpperCase()}
-      </dt>
-      <dd
-        style={{
-          margin: 0,
-          color: "var(--text-primary)",
-          fontFamily: "var(--font-primary)",
-          fontSize: mono ? 12 : 13,
-          wordBreak: "break-word",
-        }}
-      >
-        {value || "—"}
-      </dd>
-    </div>
   );
 }

@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -19,63 +14,17 @@ import {
   YAxis,
 } from "recharts";
 import type { AdminAnalytics } from "@/app/api/admin/analytics/route";
-
+import { FadeUp, StaggerGroup } from "@/app/components/motion";
+import { PageHeader } from "@/app/components/layout/page-shell";
+import { Alert } from "@/app/components/ui/alert";
+import { Button } from "@/app/components/ui/button";
+import { MetricCard } from "@/app/components/ui/metric-card";
 const REFRESH_INTERVAL_MS = 60_000;
 
-const PIE_COLORS = [
-  "#888888",
-  "#f5a623",
-  "#00e5cc",
-  "#00fff0",
-];
+const PIE_COLORS = ["#525252", "#f5a623", "#00e5cc", "#5ffff0"];
 
-const cardStyle: CSSProperties = {
-  background: "var(--bg-surface-1)",
-  border: "1px solid var(--border-default)",
-  borderRadius: "var(--radius-md)",
-  padding: "var(--space-6)",
-  display: "flex",
-  flexDirection: "column",
-  gap: 12,
-  minHeight: 140,
-};
-
-const labelStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: "0.1em",
-  color: "var(--text-secondary)",
-};
-
-const numberStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 40,
-  fontWeight: 700,
-  lineHeight: 1,
-  color: "var(--accent-intelligence)",
-  fontFamily: "var(--font-primary)",
-};
-
-const descStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 12,
-  color: "var(--text-secondary)",
-  lineHeight: 1.4,
-};
-
-const tooltipStyle: CSSProperties = {
-  background: "var(--bg-surface-2)",
-  border: "1px solid var(--border-default)",
-  borderRadius: "var(--radius-md)",
-  color: "var(--text-primary)",
-  fontFamily: "var(--font-primary)",
-  fontSize: 12,
-};
-
-const tickStyle = {
-  fill: "#888888",
-  fontFamily: "var(--font-primary)",
+const chartTick = {
+  fill: "#737373",
   fontSize: 11,
 };
 
@@ -122,10 +71,13 @@ export default function AdminAnalyticsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchAnalytics(controller.signal);
+
+    queueMicrotask(() => {
+      void fetchAnalytics(controller.signal);
+    });
 
     const interval = window.setInterval(() => {
-      fetchAnalytics();
+      void fetchAnalytics();
     }, REFRESH_INTERVAL_MS);
 
     return () => {
@@ -153,9 +105,7 @@ export default function AdminAnalyticsPage() {
     {
       label: "MESHY SUCCESS RATE",
       value: analytics ? `${analytics.successRate}%` : "—",
-      description: `${analytics?.readyGenerations ?? 0} / ${
-        analytics?.totalGenerations ?? 0
-      } generations`,
+      description: `${analytics?.readyGenerations ?? 0} / ${analytics?.totalGenerations ?? 0} generations`,
     },
   ];
 
@@ -164,171 +114,73 @@ export default function AdminAnalyticsPage() {
   );
 
   return (
-    <section
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--space-8)",
-      }}
-    >
-      <header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <div>
-          <p
-            style={{
-              margin: "0 0 4px",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              color: "var(--text-secondary)",
-            }}
-          >
-            ANALYTICS
-          </p>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 20,
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-              color: "var(--text-primary)",
-            }}
-          >
-            PLATFORM HEALTH
-          </h2>
-          <p style={{ margin: "4px 0 0", color: "var(--text-body)", fontSize: 13 }}>
-            Refreshes every 60 seconds.
-          </p>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            fontSize: 11,
-            color: "var(--text-secondary)",
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-          }}
-        >
-          {loading ? (
-            <span
-              className="ai-design-spinner"
-              aria-hidden
-              style={{
-                width: 14,
-                height: 14,
-                border: "2px solid var(--border-default)",
-                borderTopColor: "var(--accent-intelligence)",
-                borderRadius: "50%",
-              }}
-            />
-          ) : (
-            <span
-              aria-hidden
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                background: error
-                  ? "var(--accent-mastery)"
-                  : "var(--accent-intelligence)",
-              }}
-            />
-          )}
-          {error
-            ? "STALE"
-            : updatedAt
-              ? `LIVE · UPDATED ${formatTime(updatedAt)}`
-              : "LOADING"}
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              fetchAnalytics();
-            }}
-            style={{
-              fontFamily: "var(--font-primary)",
-              fontWeight: 700,
-              fontSize: 11,
-              letterSpacing: "0.05em",
-              padding: "6px 12px",
-              background: "transparent",
-              color: "var(--accent-intelligence)",
-              border: "1px solid var(--accent-intelligence)",
-              borderRadius: "var(--radius-sm)",
-              cursor: "pointer",
-            }}
-          >
-            REFRESH
-          </button>
-        </div>
-      </header>
-
-      {error ? (
-        <div
-          role="alert"
-          style={{
-            padding: 12,
-            borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(255, 68, 68, 0.4)",
-            background: "rgba(255, 68, 68, 0.1)",
-            color: "#ff6b6b",
-            fontSize: 13,
-          }}
-        >
-          {error}
-        </div>
-      ) : null}
-
-      <ul className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-4">
-        {metricCards.map((card) => (
-          <li key={card.label} style={cardStyle}>
-            <p style={labelStyle}>{card.label}</p>
-            <p style={numberStyle}>{card.value}</p>
-            <p style={descStyle}>{card.description}</p>
-          </li>
-        ))}
-      </ul>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <article
-          style={{
-            background: "var(--bg-surface-1)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "var(--radius-md)",
-            padding: "var(--space-6)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-          }}
-        >
-          <header
-            style={{
-              display: "flex",
-              alignItems: "baseline",
-              justifyContent: "space-between",
-            }}
-          >
-            <h3
-              style={{
-                margin: 0,
-                fontSize: 14,
-                fontWeight: 700,
-                letterSpacing: "0.05em",
-                color: "var(--text-primary)",
+    <section className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow="ANALYTICS"
+        title="Platform health"
+        description="Refreshes every 60 seconds."
+        actions={
+          <div className="flex items-center gap-3">
+            <span className="font-mono-label flex items-center gap-2 text-[10px] text-[var(--text-secondary)]">
+              {loading ? (
+                <span
+                  className="spinner inline-block h-3.5 w-3.5 rounded-full border-2 border-[var(--border-default)] border-t-[var(--accent-intelligence)]"
+                  aria-hidden
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{
+                    background: error
+                      ? "var(--accent-mastery)"
+                      : "var(--accent-intelligence)",
+                  }}
+                />
+              )}
+              {error
+                ? "STALE"
+                : updatedAt
+                  ? `LIVE · ${formatTime(updatedAt)}`
+                  : "LOADING"}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLoading(true);
+                fetchAnalytics();
               }}
             >
+              REFRESH
+            </Button>
+          </div>
+        }
+      />
+
+      {error ? <Alert variant="error">{error}</Alert> : null}
+
+      <FadeUp>
+        <StaggerGroup className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-4">
+          {metricCards.map((card) => (
+            <li key={card.label} className="list-none">
+              <MetricCard
+                label={card.label}
+                value={card.value}
+                description={card.description}
+              />
+            </li>
+          ))}
+        </StaggerGroup>
+      </FadeUp>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <article className="card-premium flex flex-col gap-4 p-6">
+          <header className="flex items-baseline justify-between gap-4">
+            <h3 className="font-mono-label m-0 text-xs text-[var(--text-primary)]">
               MODELS GENERATED · LAST 7 DAYS
             </h3>
-            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+            <span className="text-[11px] text-[var(--text-secondary)]">
               {analytics
                 ? formatNumber(
                     analytics.dailyModels.reduce(
@@ -340,8 +192,7 @@ export default function AdminAnalyticsPage() {
               total
             </span>
           </header>
-
-          <div style={{ width: "100%", height: 280 }}>
+          <div className="h-[280px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={analytics?.dailyModels ?? []}
@@ -349,23 +200,29 @@ export default function AdminAnalyticsPage() {
               >
                 <XAxis
                   dataKey="label"
-                  tick={tickStyle}
+                  tick={chartTick}
                   axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={tickStyle}
+                  tick={chartTick}
                   axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                   tickLine={false}
                 />
                 <Tooltip
-                  contentStyle={tooltipStyle}
+                  contentStyle={{
+                    background: "var(--bg-surface-2)",
+                    border: "1px solid var(--border-default)",
+                    borderRadius: "var(--radius-md)",
+                    color: "var(--text-primary)",
+                    fontSize: 12,
+                  }}
                   cursor={{ fill: "rgba(0, 229, 204, 0.08)" }}
                 />
                 <Bar
                   dataKey="count"
-                  fill="#00e5cc"
+                  fill="var(--accent-intelligence)"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={48}
                 />
@@ -374,59 +231,31 @@ export default function AdminAnalyticsPage() {
           </div>
         </article>
 
-        <article
-          style={{
-            background: "var(--bg-surface-1)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "var(--radius-md)",
-            padding: "var(--space-6)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-          }}
-        >
-          <header
-            style={{
-              display: "flex",
-              alignItems: "baseline",
-              justifyContent: "space-between",
-            }}
-          >
-            <h3
-              style={{
-                margin: 0,
-                fontSize: 14,
-                fontWeight: 700,
-                letterSpacing: "0.05em",
-                color: "var(--text-primary)",
-              }}
-            >
+        <article className="card-premium flex flex-col gap-4 p-6">
+          <header className="flex items-baseline justify-between gap-4">
+            <h3 className="font-mono-label m-0 text-xs text-[var(--text-primary)]">
               TOKEN DISTRIBUTION
             </h3>
-            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+            <span className="text-[11px] text-[var(--text-secondary)]">
               {analytics ? `${formatNumber(analytics.totalStudents)} students` : "—"}
             </span>
           </header>
-
-          <div style={{ width: "100%", height: 280 }}>
+          <div className="h-[280px] w-full">
             {pieData.length === 0 ? (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: "100%",
-                  color: "var(--text-secondary)",
-                  fontSize: 13,
-                }}
-              >
+              <div className="flex h-full items-center justify-center text-[var(--text-sm)] text-[var(--text-secondary)]">
                 No students yet.
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Tooltip
-                    contentStyle={tooltipStyle}
+                    contentStyle={{
+                      background: "var(--bg-surface-2)",
+                      border: "1px solid var(--border-default)",
+                      borderRadius: "var(--radius-md)",
+                      color: "var(--text-primary)",
+                      fontSize: 12,
+                    }}
                     formatter={(value) => formatNumber(Number(value ?? 0))}
                   />
                   <Legend
@@ -434,7 +263,6 @@ export default function AdminAnalyticsPage() {
                     align="center"
                     iconType="square"
                     wrapperStyle={{
-                      fontFamily: "var(--font-primary)",
                       fontSize: 11,
                       color: "var(--text-secondary)",
                       letterSpacing: "0.05em",

@@ -15,26 +15,27 @@ export function AccessToast() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const errorCode = searchParams?.get("error");
-  const [open, setOpen] = useState(false);
+  const [dismissedCode, setDismissedCode] = useState<string | null>(null);
 
   const message = useMemo(() => {
     if (!errorCode) return null;
     return MESSAGES[errorCode] ?? null;
   }, [errorCode]);
 
+  const open = Boolean(message) && dismissedCode !== errorCode;
+
   useEffect(() => {
-    if (!message) return;
-    setOpen(true);
+    if (!message || !errorCode) return;
 
     const timer = window.setTimeout(() => {
-      setOpen(false);
+      setDismissedCode(errorCode);
       const url = new URL(window.location.href);
       url.searchParams.delete("error");
       router.replace(`${url.pathname}${url.search}`, { scroll: false });
     }, DISMISS_AFTER_MS);
 
     return () => window.clearTimeout(timer);
-  }, [message, router]);
+  }, [message, errorCode, router]);
 
   return (
     <AnimatePresence>
@@ -59,7 +60,7 @@ export function AccessToast() {
             size="sm"
             className="self-end"
             onClick={() => {
-              setOpen(false);
+              setDismissedCode(errorCode);
               const url = new URL(window.location.href);
               url.searchParams.delete("error");
               router.replace(`${url.pathname}${url.search}`, { scroll: false });

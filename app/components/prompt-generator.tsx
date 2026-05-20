@@ -3,6 +3,9 @@
 
 import { useState } from "react";
 import { Copy, Check } from "lucide-react";
+import { Alert } from "@/app/components/ui/alert";
+import { Button } from "@/app/components/ui/button";
+import { Select, Textarea } from "@/app/components/ui/input";
 
 interface PromptGeneratorProps {
   onPromptGenerated?: (prompt: string) => void;
@@ -142,9 +145,10 @@ export function PromptGenerator({ onPromptGenerated }: PromptGeneratorProps) {
           </div>
 
           {/* Copy Button */}
-          <button
+          <Button
+            type="button"
             onClick={handleCopy}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--accent-intelligence)] text-[var(--bg-primary)] border border-[var(--accent-intelligence)] rounded-md font-primary font-bold hover:bg-[#00FFF0] transition-colors"
+            className="w-full"
           >
             {copied ? (
               <>
@@ -157,7 +161,7 @@ export function PromptGenerator({ onPromptGenerated }: PromptGeneratorProps) {
                 COPY TO CLIPBOARD
               </>
             )}
-          </button>
+          </Button>
         </div>
 
         {/* Instructions */}
@@ -167,7 +171,7 @@ export function PromptGenerator({ onPromptGenerated }: PromptGeneratorProps) {
           </h4>
           <ol className="space-y-1 text-gray-300 font-primary text-xs">
             <li>✓ 1. Copy the prompt (button above)</li>
-            <li>✓ 2. Go to "AI 3D Design Studio"</li>
+            <li>✓ 2. Go to &quot;AI 3D Design Studio&quot;</li>
             <li>✓ 3. Paste into the prompt area</li>
             <li>✓ 4. Click GENERATE</li>
             <li>✓ 5. Your engineered design will be created</li>
@@ -175,98 +179,77 @@ export function PromptGenerator({ onPromptGenerated }: PromptGeneratorProps) {
         </div>
 
         {/* New Prompt Button */}
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
           onClick={() => {
             setGeneratedPrompt("");
             setValidation(null);
             setDescription("");
           }}
-          className="w-full px-4 py-2 border border-[var(--accent-intelligence)] text-[var(--accent-intelligence)] rounded-md font-primary text-sm hover:bg-[var(--accent-intelligence)] hover:text-[var(--bg-primary)] transition-colors"
         >
           GENERATE ANOTHER PROMPT
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleGenerate} className="space-y-4">
-      <div>
-        <label className="block text-gray-400 font-primary text-xs mb-2">
-          WHAT DO YOU WANT TO BUILD?
-        </label>
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="E.g., A 5-axis robotic arm with a gripper for sorting objects..."
-          className="w-full bg-[var(--bg-primary)] text-white border border-[var(--border-default)] rounded-md px-4 py-3 font-primary text-sm focus:outline-none focus:border-[var(--accent-intelligence)] resize-none h-24"
-        />
+      <Textarea
+        label="WHAT DO YOU WANT TO BUILD?"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="E.g., A 5-axis robotic arm with a gripper for sorting objects..."
+        rows={4}
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Select
+          label="ARM SCALE"
+          value={scale}
+          onChange={(e) =>
+            setScale(e.target.value as "small" | "medium" | "large")
+          }
+        >
+          <option value="small">Small (Micro)</option>
+          <option value="medium">Medium (Standard)</option>
+          <option value="large">Large (Heavy)</option>
+        </Select>
+
+        <Select
+          label="PURPOSE"
+          value={purpose}
+          onChange={(e) => setPurpose(e.target.value)}
+        >
+          <option>STEM education</option>
+          <option>Competition robotics</option>
+          <option>Learning project</option>
+          <option>Maker hobby</option>
+        </Select>
+
+        <Select
+          label="MATERIAL"
+          value={material}
+          onChange={(e) => setMaterial(e.target.value)}
+        >
+          <option>PLA+</option>
+          <option>PETG</option>
+          <option>ABS</option>
+          <option>Nylon</option>
+        </Select>
       </div>
 
-      {/* Options Grid */}
-      <div className="grid grid-cols-3 gap-4">
-        <div>
-          <label className="block text-gray-400 font-primary text-xs mb-2">
-            ARM SCALE
-          </label>
-          <select
-            value={scale}
-            onChange={(e) => setScale(e.target.value as any)}
-            className="w-full bg-[var(--bg-primary)] text-white border border-[var(--border-default)] rounded-md px-3 py-2 font-primary text-sm focus:outline-none focus:border-[var(--accent-intelligence)]"
-          >
-            <option value="small">Small (Micro)</option>
-            <option value="medium">Medium (Standard)</option>
-            <option value="large">Large (Heavy)</option>
-          </select>
-        </div>
+      {error ? <Alert variant="error">{error}</Alert> : null}
 
-        <div>
-          <label className="block text-gray-400 font-primary text-xs mb-2">
-            PURPOSE
-          </label>
-          <select
-            value={purpose}
-            onChange={(e) => setPurpose(e.target.value)}
-            className="w-full bg-[var(--bg-primary)] text-white border border-[var(--border-default)] rounded-md px-3 py-2 font-primary text-sm focus:outline-none focus:border-[var(--accent-intelligence)]"
-          >
-            <option>STEM education</option>
-            <option>Competition robotics</option>
-            <option>Learning project</option>
-            <option>Maker hobby</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-gray-400 font-primary text-xs mb-2">
-            MATERIAL
-          </label>
-          <select
-            value={material}
-            onChange={(e) => setMaterial(e.target.value)}
-            className="w-full bg-[var(--bg-primary)] text-white border border-[var(--border-default)] rounded-md px-3 py-2 font-primary text-sm focus:outline-none focus:border-[var(--accent-intelligence)]"
-          >
-            <option>PLA+</option>
-            <option>PETG</option>
-            <option>ABS</option>
-            <option>Nylon</option>
-          </select>
-        </div>
-      </div>
-
-      {error && (
-        <div className="bg-red-900 bg-opacity-30 border border-red-500 text-red-300 px-4 py-3 rounded-md font-primary text-sm">
-          {error}
-        </div>
-      )}
-
-      {/* Generate Button */}
-      <button
+      <Button
         type="submit"
         disabled={isGenerating || !description.trim()}
-        className="w-full px-4 py-3 bg-[var(--accent-intelligence)] text-[var(--bg-primary)] border border-[var(--accent-intelligence)] rounded-md font-primary font-bold hover:bg-[#00FFF0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="w-full"
       >
         {isGenerating ? "GENERATING..." : "GENERATE ENGINEERING PROMPT"}
-      </button>
+      </Button>
     </form>
   );
 }

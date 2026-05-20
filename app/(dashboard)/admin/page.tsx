@@ -82,10 +82,13 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchMetrics(controller.signal);
+
+    queueMicrotask(() => {
+      void fetchMetrics(controller.signal);
+    });
 
     const interval = window.setInterval(() => {
-      fetchMetrics();
+      void fetchMetrics();
     }, REFRESH_INTERVAL_MS);
 
     return () => {

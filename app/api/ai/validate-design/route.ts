@@ -1,9 +1,5 @@
-// app/api/ai/validate-design/route.ts
 import { auth } from "@clerk/nextjs/server";
-import { scorePromptQuality, VALIDATION_CHECKLIST } from "@/lib/gripper-specs";
-import { Anthropic } from "@anthropic-ai/sdk";
-
-const client = new Anthropic();
+import { scorePromptQuality } from "@/lib/gripper-specs";
 
 interface ValidateDesignRequest {
   prompt: string;
@@ -27,38 +23,54 @@ export async function POST(req: Request) {
       );
     }
 
-    // Score the prompt
     const validation = scorePromptQuality(prompt);
 
-    // If score is low, use Claude to suggest improvements
     let improvements: string[] = [];
     if (validation.score < 75) {
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey) {
+        throw new Error("OPENAI_API_KEY is not set");
+      }
+
       const failedChecks = validation.results
         .filter((r) => !r.passed)
         .map((r) => r.rule);
 
-      const improvementResponse = await client.messages.create({
-        model: "claude-3-5-sonnet-20241022",
-        max_tokens: 500,
-        messages: [
-          {
-            role: "user",
-            content: `The following design prompt failed validation checks: ${failedChecks.join(", ")}
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          max_tokens: 500,
+          messages: [
+            {
+              role: "user",
+              content: `The following design prompt failed validation checks: ${failedChecks.join(", ")}
 
 Here's the prompt:
 "${prompt}"
 
 Provide 3-4 specific suggestions to improve this prompt to meet all engineering requirements. Keep suggestions concise and actionable.`,
-          },
-        ],
+            },
+          ],
+        }),
       });
 
-      if (improvementResponse.content[0].type === "text") {
-        const text = improvementResponse.content[0].text;
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`OpenAI API error ${response.status}: ${errorText}`);
+      }
+
+      const data = await response.json();
+      const text = data.choices?.[0]?.message?.content || "";
+      if (text) {
         improvements = text
           .split("\n")
-          .filter((line) => line.trim().length > 0)
-          .map((line) => line.replace(/^\d+\.\s*/, ""));
+          .filter((line: string) => line.trim().length > 0)
+          .map((line: string) => line.replace(/^\d+\.\s*/, ""));
       }
     }
 

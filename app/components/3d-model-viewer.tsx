@@ -53,17 +53,19 @@ export function Model3DViewer({ modelUrl, className }: Model3DViewerProps) {
   const meshRef = useRef<THREE.Mesh | null>(null);
   const [status, setStatus] = useState<ViewerStatus>("idle");
   const [wireframe, setWireframe] = useState(false);
+  const displayStatus: ViewerStatus = modelUrl ? status : "idle";
 
   useEffect(() => {
     if (!modelUrl) {
-      setStatus("idle");
       meshRef.current = null;
       return;
     }
 
     if (!isStlUrl(modelUrl)) {
-      setStatus("error");
       meshRef.current = null;
+      queueMicrotask(() => {
+        setStatus("error");
+      });
       return;
     }
 
@@ -71,7 +73,9 @@ export function Model3DViewer({ modelUrl, className }: Model3DViewerProps) {
     if (!container) return;
 
     let disposed = false;
-    setStatus("loading");
+    queueMicrotask(() => {
+      setStatus("loading");
+    });
     meshRef.current = null;
 
     const scene = new THREE.Scene();
@@ -206,7 +210,7 @@ export function Model3DViewer({ modelUrl, className }: Model3DViewerProps) {
   return (
     <div className={className} style={rootStyle}>
       <ViewerHeader
-        status={status}
+        status={displayStatus}
         wireframe={wireframe}
         onWireframeChange={setWireframe}
       />
@@ -223,18 +227,18 @@ export function Model3DViewer({ modelUrl, className }: Model3DViewerProps) {
           background: "var(--bg-primary)",
         }}
       >
-        {status === "idle" ? (
+        {displayStatus === "idle" ? (
           <ViewerOverlay message="Select a model to preview" />
         ) : null}
-        {status === "loading" ? (
+        {displayStatus === "loading" ? (
           <ViewerOverlay message="Loading 3D model..." loading />
         ) : null}
-        {status === "error" ? (
+        {displayStatus === "error" ? (
           <ViewerOverlay message="Model failed to load. Try downloading instead." error />
         ) : null}
       </div>
 
-      {status === "ready" ? (
+      {displayStatus === "ready" ? (
         <p style={{ margin: 0, fontSize: 11, color: "var(--text-secondary)" }}>
           Drag to rotate · Scroll to zoom · Auto-rotates when idle
         </p>

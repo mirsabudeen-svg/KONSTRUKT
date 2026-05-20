@@ -78,7 +78,9 @@ export default function AdminStudentsPage() {
   }, []);
 
   useEffect(() => {
-    loadStudents();
+    queueMicrotask(() => {
+      void loadStudents();
+    });
   }, [loadStudents]);
 
   const filtered = useMemo(() => {
@@ -117,7 +119,11 @@ export default function AdminStudentsPage() {
   );
 
   useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
+    if (page > totalPages) {
+      queueMicrotask(() => {
+        setPage(totalPages);
+      });
+    }
   }, [page, totalPages]);
 
   async function handleResetTokens(student: StudentRecord) {
