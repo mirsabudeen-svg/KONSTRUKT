@@ -29,17 +29,18 @@ export const quickActions = [
     href: "/student/ai-design",
   },
   {
+    title: "AI ASSISTANT",
+    description: "Learning guide and prompt engineering",
+    meta: null,
+    button: "OPEN ASSISTANT →",
+    primary: false,
+    href: "/student/ai-assistant",
+  },
+  {
     title: "PRINT MONITOR",
     description: "Watch your prints live",
     meta: null,
     button: "VIEW QUEUE →",
-    primary: false,
-  },
-  {
-    title: "ROBOT CODE",
-    description: "Generate robot code with AI",
-    meta: null,
-    button: "GENERATE CODE →",
     primary: false,
   },
 ] as const;

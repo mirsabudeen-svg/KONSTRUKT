@@ -1,6 +1,18 @@
 "use client";
 
 import { AccessToast } from "@/app/components/access-toast";
+import { AppHeader } from "@/app/components/layout/app-header";
+import { LoadingScreen, PageShell } from "@/app/components/layout/page-shell";
+import {
+  CardAnimated,
+  FadeUp,
+  ScrollReveal,
+  StaggerGroup,
+} from "@/app/components/motion";
+import { Alert } from "@/app/components/ui/alert";
+import { Badge } from "@/app/components/ui/badge";
+import { Button, ButtonLink } from "@/app/components/ui/button";
+import { MetricCard } from "@/app/components/ui/metric-card";
 import { useClerk, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -11,6 +23,7 @@ import {
   formatTrainerLabel,
   type StudentRecord,
 } from "@/lib/student";
+import { cn } from "@/lib/cn";
 
 function getDisplayName(
   firstName: string | null | undefined,
@@ -23,6 +36,28 @@ function getDisplayName(
   if (username) return username;
   if (email) return email.split("@")[0] ?? "Student";
   return "Student";
+}
+
+function ProgressBar({ value }: { value: number }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div
+        className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-surface-2)]"
+        role="progressbar"
+        aria-valuenow={value}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <span
+          className="block h-full rounded-full bg-[var(--accent-intelligence)] transition-[width] duration-500 ease-out"
+          style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+        />
+      </div>
+      <span className="min-w-[2.5rem] font-mono text-sm font-bold text-[var(--accent-intelligence)]">
+        {value}%
+      </span>
+    </div>
+  );
 }
 
 export default function StudentDashboardPage() {
@@ -53,19 +88,19 @@ export default function StudentDashboardPage() {
     () => [
       {
         label: "TOKENS REMAINING",
-        value: String(student?.tokens_remaining ?? 10),
+        value: student?.tokens_remaining ?? 10,
       },
       {
         label: "MODELS GENERATED",
-        value: String(student?.models_generated ?? 0),
+        value: student?.models_generated ?? 0,
       },
       {
         label: "PRINTS COMPLETED",
-        value: String(student?.prints_completed ?? 0),
+        value: student?.prints_completed ?? 0,
       },
       {
         label: "DAYS COMPLETED",
-        value: String(student?.days_completed ?? 0),
+        value: student?.days_completed ?? 0,
       },
     ],
     [student],
@@ -139,495 +174,168 @@ export default function StudentDashboardPage() {
   }, [isLoaded, user?.id, email, clerkDisplayName]);
 
   if (!isLoaded || studentLoading) {
-    return (
-      <section
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "var(--bg-primary)",
-          fontFamily: "var(--font-primary)",
-          color: "var(--text-secondary)",
-        }}
-      >
-        Loading dashboard...
-      </section>
-    );
+    return <LoadingScreen message="Loading dashboard…" />;
   }
 
   if (studentError) {
     return (
-      <section
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "var(--bg-primary)",
-          fontFamily: "var(--font-primary)",
-          color: "var(--color-error, #ff4444)",
-          padding: 24,
-          textAlign: "center",
-        }}
-      >
-        {studentError}
-      </section>
+      <PageShell className="flex min-h-[60vh] items-center justify-center">
+        <Alert variant="error">{studentError}</Alert>
+      </PageShell>
     );
   }
 
   return (
-    <section
-      style={{
-        minHeight: "100vh",
-        background: "var(--bg-primary)",
-        fontFamily: "var(--font-primary)",
-      }}
-    >
-      <header
-        style={{
-          height: 64,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "0 16px",
-          background: "var(--bg-primary)",
-          borderBottom: "1px solid rgba(255,255,255,0.1)",
-          position: "sticky",
-          top: 0,
-          zIndex: 1100,
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <Suspense fallback={null}>
-          <AccessToast />
-        </Suspense>
-        <span
-          style={{
-            color: "var(--accent-intelligence)",
-            fontWeight: 700,
-            fontSize: 18,
-            letterSpacing: "0.02em",
-          }}
-        >
-          KONSTRUKT
-        </span>
-        <nav style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-          <span style={{ color: "var(--text-body)", fontSize: 14 }}>{email ?? "—"}</span>
-          <button
-            type="button"
-            onClick={() => signOut({ redirectUrl: "/sign-in" })}
-            style={{
-              fontFamily: "var(--font-primary)",
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: "0.05em",
-              padding: "8px 16px",
-              background: "transparent",
-              color: "var(--accent-intelligence)",
-              border: "2px solid var(--accent-intelligence)",
-              borderRadius: 2,
-              cursor: "pointer",
-            }}
-          >
-            SIGN OUT
-          </button>
-        </nav>
-      </header>
+    <div className="relative min-h-dvh font-[family-name:var(--font-mono)]">
+      <Suspense fallback={null}>
+        <AccessToast />
+      </Suspense>
 
-      <main
-        style={{
-          maxWidth: 1280,
-          margin: "0 auto",
-          padding: "24px 16px 48px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 32,
-        }}
-      >
-        <article
-          style={{
-            background: "var(--bg-surface-1)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 4,
-            padding: 24,
-            display: "flex",
-            flexDirection: "column",
-            gap: 24,
-          }}
-          className="lg:flex-row lg:justify-between lg:items-start"
-        >
-          <section style={{ flex: 1, minWidth: 0 }}>
-            <h1
-              style={{
-                color: "var(--text-primary)",
-                fontSize: 28,
-                fontWeight: 700,
-                margin: "0 0 8px",
-                lineHeight: 1.2,
-              }}
-            >
-              {displayName}
-            </h1>
-            <p style={{ color: "var(--text-body)", fontSize: 14, margin: "0 0 16px" }}>
-              {email ?? "—"}
-            </p>
-            <span
-              style={{
-                display: "inline-block",
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.05em",
-                padding: "4px 12px",
-                color: "var(--accent-intelligence)",
-                border: "1px solid var(--accent-intelligence)",
-                borderRadius: 9999,
-                marginBottom: 24,
-              }}
-            >
-              {badgeLabel}
-            </span>
-            <p
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.05em",
-                color: "var(--text-secondary)",
-                margin: "0 0 8px",
-              }}
-            >
-              PROGRAM COMPLETION
-            </p>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div
-                style={{
-                  flex: 1,
-                  height: 8,
-                  background: "var(--bg-surface-2)",
-                  borderRadius: 9999,
-                  overflow: "hidden",
-                }}
-              >
-                <span
-                  style={{
-                    display: "block",
-                    height: "100%",
-                    width: `${progress}%`,
-                    background: "var(--accent-intelligence)",
-                    borderRadius: 9999,
-                  }}
-                />
+      <AppHeader
+        email={email}
+        onSignOut={() => signOut({ redirectUrl: "/sign-in" })}
+      />
+
+      <PageShell className="flex flex-col gap-10">
+        <FadeUp>
+          <article className="card-premium flex flex-col gap-6 p-6 lg:flex-row lg:items-start lg:justify-between">
+            <section className="min-w-0 flex-1">
+              <h1 className="mb-2 text-2xl font-semibold tracking-tight md:text-3xl">
+                {displayName}
+              </h1>
+              <p className="mb-4 text-[var(--text-sm)] text-[var(--text-body)]">
+                {email ?? "—"}
+              </p>
+              <Badge className="mb-6">{badgeLabel}</Badge>
+              <p className="font-mono-label mb-2 text-[10px] text-[var(--text-secondary)]">
+                PROGRAM COMPLETION
+              </p>
+              <ProgressBar value={progress} />
+            </section>
+
+            <aside className="flex w-full max-w-[280px] flex-col gap-3 lg:w-auto">
+              <div className="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-primary)] p-4">
+                <p className="font-mono-label mb-1 text-[10px] text-[var(--text-secondary)]">
+                  BATCH
+                </p>
+                <p className="text-sm font-bold text-[var(--text-primary)]">
+                  {batchLabel}
+                </p>
               </div>
-              <span
-                style={{
-                  color: "var(--accent-intelligence)",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  minWidth: 36,
-                }}
-              >
-                {progress}%
-              </span>
-            </div>
+              <div className="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-primary)] p-4">
+                <p className="font-mono-label mb-1 text-[10px] text-[var(--text-secondary)]">
+                  TRAINER
+                </p>
+                <p
+                  className={cn(
+                    "text-sm font-bold",
+                    student?.trainer_name
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)]",
+                  )}
+                >
+                  {trainerLabel}
+                </p>
+              </div>
+            </aside>
+          </article>
+        </FadeUp>
+
+        <ScrollReveal>
+          <section>
+            <h2 className="font-mono-label mb-4 text-xs text-[var(--text-primary)]">
+              TRAINING MODULES
+            </h2>
+            <StaggerGroup className="grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-5 lg:gap-4">
+              {trainingModules.map((module) => {
+                const unlocked = module.status === "unlocked";
+                return (
+                  <CardAnimated key={module.day}>
+                    <li
+                      className={cn(
+                        "card-premium flex min-h-[120px] list-none flex-col gap-2 p-4",
+                        !unlocked && "opacity-50",
+                        unlocked && "border-l-2 border-l-[var(--accent-intelligence)]",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={cn(
+                            "text-[11px] font-bold",
+                            unlocked
+                              ? "text-[var(--accent-intelligence)]"
+                              : "text-[var(--text-secondary)]",
+                          )}
+                        >
+                          DAY {String(module.day).padStart(2, "0")}
+                        </span>
+                        <Badge variant={unlocked ? "cyan" : "muted"}>
+                          {unlocked ? "UNLOCKED" : "LOCKED"}
+                        </Badge>
+                      </div>
+                      <h3 className="flex-1 text-[13px] font-bold leading-snug text-[var(--text-primary)]">
+                        {module.title}
+                      </h3>
+                    </li>
+                  </CardAnimated>
+                );
+              })}
+            </StaggerGroup>
           </section>
+        </ScrollReveal>
 
-          <aside
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 12,
-              width: "100%",
-              maxWidth: 280,
-            }}
-            className="lg:w-auto"
-          >
-            <div
-              style={{
-                background: "var(--bg-primary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: 4,
-                padding: 16,
-              }}
-            >
-              <p
-                style={{
-                  fontSize: 10,
-                  letterSpacing: "0.05em",
-                  color: "var(--text-secondary)",
-                  margin: "0 0 4px",
-                }}
-              >
-                BATCH
-              </p>
-              <p style={{ margin: 0, color: "var(--text-primary)", fontWeight: 700, fontSize: 14 }}>
-                {batchLabel}
-              </p>
-            </div>
-            <div
-              style={{
-                background: "var(--bg-primary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: 4,
-                padding: 16,
-              }}
-            >
-              <p
-                style={{
-                  fontSize: 10,
-                  letterSpacing: "0.05em",
-                  color: "var(--text-secondary)",
-                  margin: "0 0 4px",
-                }}
-              >
-                TRAINER
-              </p>
-              <p
-                style={{
-                  margin: 0,
-                  color: student?.trainer_name
-                    ? "var(--text-primary)"
-                    : "var(--text-secondary)",
-                  fontWeight: 700,
-                  fontSize: 14,
-                }}
-              >
-                {trainerLabel}
-              </p>
-            </div>
-          </aside>
-        </article>
+        <ScrollReveal delay={0.05}>
+          <section>
+            <h2 className="font-mono-label mb-4 text-xs text-[var(--text-primary)]">
+              QUICK ACTIONS
+            </h2>
+            <StaggerGroup className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3">
+              {quickActionsWithMeta.map((action) => (
+                <CardAnimated key={action.title}>
+                  <li className="card-premium card-interactive flex list-none flex-col gap-3 p-6">
+                    <h3 className="font-mono-label text-xs text-[var(--text-primary)]">
+                      {action.title}
+                    </h3>
+                    <p className="flex-1 text-[var(--text-sm)] text-[var(--text-body)]">
+                      {action.description}
+                    </p>
+                    {action.meta ? (
+                      <p className="text-xs font-bold text-[var(--accent-intelligence)]">
+                        {action.meta}
+                      </p>
+                    ) : null}
+                    {"href" in action && action.href ? (
+                      <ButtonLink href={action.href} variant="outline" size="sm">
+                        {action.button}
+                      </ButtonLink>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant={action.primary ? "outline" : "secondary"}
+                        size="sm"
+                      >
+                        {action.button}
+                      </Button>
+                    )}
+                  </li>
+                </CardAnimated>
+              ))}
+            </StaggerGroup>
+          </section>
+        </ScrollReveal>
 
-        <section>
-          <h2
-            style={{
-              color: "var(--text-primary)",
-              fontSize: 16,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              margin: "0 0 16px",
-            }}
-          >
-            TRAINING MODULES
-          </h2>
-          <ul className="grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-5 lg:gap-4">
-            {trainingModules.map((module) => {
-              const unlocked = module.status === "unlocked";
-              return (
-                <li
-                  key={module.day}
-                  style={{
-                    background: "var(--bg-surface-1)",
-                    border: "1px solid var(--border-default)",
-                    borderLeft: unlocked
-                      ? "2px solid var(--accent-intelligence)"
-                      : undefined,
-                    borderRadius: 4,
-                    padding: 16,
-                    opacity: unlocked ? 1 : 0.5,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 8,
-                    minHeight: 120,
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      gap: 8,
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: unlocked
-                          ? "var(--accent-intelligence)"
-                          : "var(--text-secondary)",
-                      }}
-                    >
-                      DAY {String(module.day).padStart(2, "0")}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 9,
-                        fontWeight: 700,
-                        letterSpacing: "0.05em",
-                        padding: "2px 8px",
-                        borderRadius: 9999,
-                        border: unlocked
-                          ? "1px solid var(--accent-intelligence)"
-                          : "1px solid var(--border-default)",
-                        color: unlocked
-                          ? "var(--accent-intelligence)"
-                          : "var(--text-secondary)",
-                      }}
-                    >
-                      {unlocked ? "UNLOCKED" : "LOCKED"}
-                    </span>
-                  </div>
-                  <h3
-                    style={{
-                      margin: 0,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "var(--text-primary)",
-                      lineHeight: 1.4,
-                      flex: 1,
-                    }}
-                  >
-                    {module.title}
-                  </h3>
+        <ScrollReveal delay={0.1}>
+          <section>
+            <ul className="grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4 lg:gap-4">
+              {stats.map((stat) => (
+                <li key={stat.label} className="list-none">
+                  <MetricCard label={stat.label} value={stat.value} />
                 </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section>
-          <h2
-            style={{
-              color: "var(--text-primary)",
-              fontSize: 16,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              margin: "0 0 16px",
-            }}
-          >
-            QUICK ACTIONS
-          </h2>
-          <ul className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3">
-            {quickActionsWithMeta.map((action) => (
-              <li
-                key={action.title}
-                style={{
-                  background: "var(--bg-surface-1)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: 4,
-                  padding: 24,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 12,
-                }}
-              >
-                <h3
-                  style={{
-                    margin: 0,
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: "var(--text-primary)",
-                    letterSpacing: "0.05em",
-                  }}
-                >
-                  {action.title}
-                </h3>
-                <p style={{ margin: 0, fontSize: 14, color: "var(--text-body)", flex: 1 }}>
-                  {action.description}
-                </p>
-                {action.meta ? (
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: "var(--accent-intelligence)",
-                    }}
-                  >
-                    {action.meta}
-                  </p>
-                ) : null}
-                {"href" in action && action.href ? (
-                  <Link
-                    href={action.href}
-                    style={{
-                      fontFamily: "var(--font-primary)",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      letterSpacing: "0.05em",
-                      padding: "10px 16px",
-                      background: "transparent",
-                      color: "var(--accent-intelligence)",
-                      border: "2px solid var(--accent-intelligence)",
-                      borderRadius: 2,
-                      cursor: "pointer",
-                      alignSelf: "flex-start",
-                      textDecoration: "none",
-                      display: "inline-block",
-                    }}
-                  >
-                    {action.button}
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    style={{
-                      fontFamily: "var(--font-primary)",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      letterSpacing: "0.05em",
-                      padding: "10px 16px",
-                      background: "transparent",
-                      color: action.primary
-                        ? "var(--accent-intelligence)"
-                        : "var(--text-secondary)",
-                      border: action.primary
-                        ? "2px solid var(--accent-intelligence)"
-                        : "1px solid var(--border-default)",
-                      borderRadius: 2,
-                      cursor: "pointer",
-                      alignSelf: "flex-start",
-                    }}
-                  >
-                    {action.button}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section>
-          <ul className="grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4 lg:gap-4">
-            {stats.map((stat) => (
-              <li
-                key={stat.label}
-                style={{
-                  background: "var(--bg-surface-1)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: 4,
-                  padding: 20,
-                }}
-              >
-                <p
-                  style={{
-                    margin: "0 0 12px",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    letterSpacing: "0.05em",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  {stat.label}
-                </p>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 40,
-                    fontWeight: 700,
-                    lineHeight: 1,
-                    color: "var(--accent-intelligence)",
-                    fontFamily: "var(--font-primary)",
-                  }}
-                >
-                  {stat.value}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </main>
-    </section>
+              ))}
+            </ul>
+          </section>
+        </ScrollReveal>
+      </PageShell>
+    </div>
   );
 }

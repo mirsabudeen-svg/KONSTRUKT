@@ -1,8 +1,13 @@
 "use client";
 
 import { Model3DViewer } from "@/app/components/3d-model-viewer";
+import { LoadingScreen, PageHeader, PageShell } from "@/app/components/layout/page-shell";
+import { FadeUp } from "@/app/components/motion";
+import { Alert } from "@/app/components/ui/alert";
+import { Button, ButtonLink } from "@/app/components/ui/button";
+import { EmptyState } from "@/app/components/ui/empty-state";
+import { Textarea } from "@/app/components/ui/input";
 import { useUser } from "@clerk/nextjs";
-import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -11,6 +16,7 @@ import {
   type CSSProperties,
   type FormEvent,
 } from "react";
+import { cn } from "@/lib/cn";
 import {
   GENERATION_PRICING_LABEL,
   GENERATION_TOKEN_COST,
@@ -218,162 +224,77 @@ export default function AiDesignPage() {
   }
 
   if (!isLoaded || pageLoading) {
-    return (
-      <section
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "var(--bg-primary)",
-          fontFamily: "var(--font-primary)",
-          color: "var(--text-secondary)",
-        }}
-      >
-        Loading studio…
-      </section>
-    );
+    return <LoadingScreen message="Loading studio…" />;
   }
 
   return (
-    <section
-      style={{
-        minHeight: "100vh",
-        background: "var(--bg-primary)",
-        fontFamily: "var(--font-primary)",
-        padding: "var(--space-8)",
-      }}
-    >
-      <header style={{ marginBottom: "var(--space-8)" }}>
-        <Link
-          href="/student"
-          style={{
-            display: "inline-block",
-            marginBottom: "var(--space-4)",
-            fontSize: 12,
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-            color: "var(--text-secondary)",
-          }}
-        >
-          ← BACK TO DASHBOARD
-        </Link>
-        <h1
-          style={{
-            margin: "0 0 8px",
-            fontSize: "1.5rem",
-            fontWeight: 700,
-            color: "var(--text-primary)",
-            letterSpacing: "0.02em",
-          }}
-        >
-          AI 3D DESIGN STUDIO
-        </h1>
-        <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14 }}>
-          Generate 3D models using AI
-        </p>
-      </header>
+    <div className="relative min-h-dvh font-[family-name:var(--font-mono)]">
+      <PageShell>
+        <FadeUp>
+          <PageHeader
+            eyebrow="3D GENERATION"
+            title="AI 3D Design Studio"
+            description="Generate 3D models using AI"
+            actions={
+              <ButtonLink href="/student" variant="outline" size="sm">
+                ← DASHBOARD
+              </ButtonLink>
+            }
+          />
+        </FadeUp>
 
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
         <div className="flex w-full flex-col gap-8 lg:w-[60%]">
-        <section
-          style={{
-            background: "var(--bg-surface-1)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "var(--radius-md)",
-            padding: "var(--space-6)",
-          }}
-        >
+        <section className="card-premium p-6">
           <form
             onSubmit={handleGenerate}
-            style={{ display: "flex", flexDirection: "column", gap: 16 }}
+            className="flex flex-col gap-4"
           >
-            <label
-              htmlFor="prompt"
-              style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}
-            >
-              PROMPT
-            </label>
-            <textarea
+            <Textarea
               id="prompt"
               name="prompt"
+              label="PROMPT"
               rows={4}
               maxLength={500}
               value={prompt}
               onChange={(event) => setPrompt(event.target.value)}
               placeholder="Describe a robot arm, vase, tool, etc..."
-              style={{
-                width: "100%",
-                resize: "vertical",
-                padding: 12,
-                background: "var(--bg-primary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: "var(--radius-md)",
-                color: "var(--text-primary)",
-                fontFamily: "var(--font-primary)",
-                fontSize: 14,
-                lineHeight: 1.5,
-              }}
             />
-            <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)" }}>
+            <p className="text-[var(--text-sm)] text-[var(--text-secondary)]">
               {GENERATION_PRICING_LABEL}
             </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 12,
-                fontWeight: 700,
-                color: "var(--accent-intelligence)",
-              }}
-            >
+            <p className="text-xs font-bold text-[var(--accent-intelligence)]">
               Your tokens: {tokensRemaining} remaining
             </p>
 
             {validationHint && !loading ? (
-              <p style={{ margin: 0, fontSize: 12, color: "var(--accent-mastery)" }}>
-                {validationHint}
-              </p>
+              <p className="text-xs text-[var(--accent-mastery)]">{validationHint}</p>
             ) : null}
 
-            {error ? <ErrorAlert message={error} /> : null}
+            {error ? <Alert variant="error">{error}</Alert> : null}
 
-            <button
+            <Button
               type="submit"
               disabled={loading || promptEmpty || !hasEnoughTokens}
-              style={{
-                ...outlineButtonStyle,
-                opacity: loading || promptEmpty || !hasEnoughTokens ? 0.6 : 1,
-                cursor:
-                  loading || promptEmpty || !hasEnoughTokens
-                    ? "not-allowed"
-                    : "pointer",
-                alignSelf: "flex-start",
-              }}
+              className="self-start"
             >
               {loading ? "GENERATING..." : "GENERATE →"}
-            </button>
+            </Button>
 
             {loading ? <LoadingIndicator /> : null}
           </form>
         </section>
 
         <section>
-          <h2
-            style={{
-              margin: "0 0 16px",
-              fontSize: 16,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              color: "var(--text-primary)",
-            }}
-          >
+          <h2 className="font-mono-label mb-4 text-xs text-[var(--text-primary)]">
             YOUR CREATIONS
           </h2>
 
           {generations.length === 0 ? (
-            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14 }}>
-              No models yet. Create your first one!
-            </p>
+            <EmptyState
+              title="No models yet"
+              description="Describe your first design and generate a 3D preview."
+            />
           ) : (
             <ul className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
               {generations.map((generation) => (
@@ -395,19 +316,8 @@ export default function AiDesignPage() {
         </section>
         </div>
 
-        <aside
-          className="w-full lg:sticky lg:w-[40%]"
-          style={{ top: "var(--space-8)", alignSelf: "flex-start" }}
-        >
-          <div
-            style={{
-              background: "var(--bg-surface-1)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "var(--radius-md)",
-              padding: "var(--space-6)",
-              minHeight: 400,
-            }}
-          >
+        <aside className="sticky top-8 w-full self-start lg:w-[40%]">
+          <div className="card-premium min-h-[400px] p-6">
             <Model3DViewer modelUrl={previewModelUrl} />
 
             {previewModelUrl ? (
@@ -416,12 +326,7 @@ export default function AiDesignPage() {
                 download
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  ...outlineButtonStyle,
-                  marginTop: 16,
-                  textDecoration: "none",
-                  display: "inline-block",
-                }}
+                className="font-mono-label mt-4 inline-flex items-center rounded-[var(--radius-md)] border border-[var(--accent-intelligence)] px-4 py-2 text-xs font-bold text-[var(--accent-intelligence)] transition-colors hover:bg-[var(--accent-intelligence-muted)]"
               >
                 DOWNLOAD STL
               </a>
@@ -442,24 +347,7 @@ export default function AiDesignPage() {
           </div>
         </aside>
       </div>
-    </section>
-  );
-}
-
-function ErrorAlert({ message }: { message: string }) {
-  return (
-    <div
-      role="alert"
-      style={{
-        padding: 12,
-        borderRadius: "var(--radius-md)",
-        border: "1px solid rgba(255, 68, 68, 0.4)",
-        background: "rgba(255, 68, 68, 0.1)",
-        color: "#ff6b6b",
-        fontSize: 13,
-      }}
-    >
-      {message}
+      </PageShell>
     </div>
   );
 }
@@ -523,24 +411,12 @@ function GenerationCard({
       onMouseLeave={() => setHovered(false)}
       role={canPreview ? "button" : undefined}
       tabIndex={canPreview ? 0 : undefined}
-      style={{
-        background:
-          selected || hovered ? "var(--bg-surface-2)" : "var(--bg-surface-1)",
-        border: selected
-          ? "1px solid var(--border-emphasis)"
-          : hovered
-            ? "1px solid var(--border-emphasis)"
-            : "1px solid var(--border-default)",
-        borderRadius: "var(--radius-md)",
-        padding: "var(--space-6)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-        cursor: canPreview ? "pointer" : "default",
-        boxShadow: selected ? "0 0 0 1px var(--accent-intelligence)" : undefined,
-        transition:
-          "background var(--transition-base), border-color var(--transition-base)",
-      }}
+      className={cn(
+        "card-premium flex list-none flex-col gap-3 p-6 transition-colors",
+        canPreview && "cursor-pointer",
+        (selected || hovered) && "border-[var(--border-emphasis)] shadow-[var(--glow-cyan)]",
+        selected && "ring-1 ring-[var(--accent-intelligence)]",
+      )}
     >
       <p
         style={{

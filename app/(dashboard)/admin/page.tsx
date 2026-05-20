@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { AdminMetrics } from "@/app/api/admin/metrics/route";
+import { FadeUp, StaggerGroup } from "@/app/components/motion";
+import { Alert } from "@/app/components/ui/alert";
+import { Button } from "@/app/components/ui/button";
+import { MetricCard } from "@/app/components/ui/metric-card";
+import { PageHeader } from "@/app/components/layout/page-shell";
 
 const REFRESH_INTERVAL_MS = 30_000;
 
@@ -90,168 +95,71 @@ export default function AdminDashboardPage() {
   }, [fetchMetrics]);
 
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
-      <header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        <div>
-          <p
-            style={{
-              margin: "0 0 4px",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              color: "var(--text-secondary)",
-            }}
-          >
-            OVERVIEW
-          </p>
-          <p style={{ margin: 0, color: "var(--text-body)", fontSize: 14 }}>
-            Live metrics across the platform. Refreshes every 30 seconds.
-          </p>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            fontSize: 11,
-            color: "var(--text-secondary)",
-            fontWeight: 700,
-            letterSpacing: "0.05em",
-          }}
-        >
-          {loading ? (
-            <span
-              className="ai-design-spinner"
-              aria-hidden
-              style={{
-                width: 14,
-                height: 14,
-                border: "2px solid var(--border-default)",
-                borderTopColor: "var(--accent-intelligence)",
-                borderRadius: "50%",
-              }}
-            />
-          ) : (
-            <span
-              aria-hidden
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                background: error
-                  ? "var(--accent-mastery)"
-                  : "var(--accent-intelligence)",
-              }}
-            />
-          )}
-          {error
-            ? "STALE"
-            : updatedAt
-              ? `LIVE · UPDATED ${formatTime(updatedAt)}`
-              : "LOADING"}
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              fetchMetrics();
-            }}
-            style={{
-              fontFamily: "var(--font-primary)",
-              fontWeight: 700,
-              fontSize: 11,
-              letterSpacing: "0.05em",
-              padding: "6px 12px",
-              background: "transparent",
-              color: "var(--accent-intelligence)",
-              border: "1px solid var(--accent-intelligence)",
-              borderRadius: "var(--radius-sm)",
-              cursor: "pointer",
-            }}
-          >
-            REFRESH
-          </button>
-        </div>
-      </header>
-
-      {error ? (
-        <div
-          role="alert"
-          style={{
-            padding: 12,
-            borderRadius: "var(--radius-md)",
-            border: "1px solid rgba(255, 68, 68, 0.4)",
-            background: "rgba(255, 68, 68, 0.1)",
-            color: "#ff6b6b",
-            fontSize: 13,
-          }}
-        >
-          {error}
-        </div>
-      ) : null}
-
-      <ul
-        className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-4"
-        style={{ margin: 0 }}
-      >
-        {metricCards.map((card) => (
-          <li
-            key={card.key}
-            style={{
-              background: "var(--bg-surface-1)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "var(--radius-md)",
-              padding: "var(--space-6)",
-              display: "flex",
-              flexDirection: "column",
-              gap: 12,
-              minHeight: 140,
-            }}
-          >
-            <p
-              style={{
-                margin: 0,
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.1em",
-                color: "var(--text-secondary)",
+    <section className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow="OVERVIEW"
+        title="Platform metrics"
+        description="Live metrics across the platform. Refreshes every 30 seconds."
+        actions={
+          <div className="flex items-center gap-3">
+            <span className="font-mono-label flex items-center gap-2 text-[10px] text-[var(--text-secondary)]">
+              {loading ? (
+                <span
+                  className="spinner inline-block h-3.5 w-3.5 rounded-full border-2 border-[var(--border-default)] border-t-[var(--accent-intelligence)]"
+                  aria-hidden
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{
+                    background: error
+                      ? "var(--accent-mastery)"
+                      : "var(--accent-intelligence)",
+                  }}
+                />
+              )}
+              {error
+                ? "STALE"
+                : updatedAt
+                  ? `LIVE · ${formatTime(updatedAt)}`
+                  : "LOADING"}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLoading(true);
+                fetchMetrics();
               }}
             >
-              {card.label}
-            </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 40,
-                fontWeight: 700,
-                lineHeight: 1,
-                color: "var(--accent-intelligence)",
-                fontFamily: "var(--font-primary)",
-              }}
-            >
-              {metrics ? formatNumber(metrics[card.key]) : loading ? "…" : "—"}
-            </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 12,
-                color: "var(--text-secondary)",
-                lineHeight: 1.4,
-              }}
-            >
-              {card.description}
-            </p>
-          </li>
-        ))}
-      </ul>
+              REFRESH
+            </Button>
+          </div>
+        }
+      />
+
+      {error ? <Alert variant="error">{error}</Alert> : null}
+
+      <FadeUp>
+        <StaggerGroup className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-4">
+          {metricCards.map((card) => (
+            <li key={card.key} className="list-none">
+              <MetricCard
+                label={card.label}
+                value={
+                  metrics
+                    ? formatNumber(metrics[card.key])
+                    : loading
+                      ? "…"
+                      : "—"
+                }
+                description={card.description}
+              />
+            </li>
+          ))}
+        </StaggerGroup>
+      </FadeUp>
     </section>
   );
 }

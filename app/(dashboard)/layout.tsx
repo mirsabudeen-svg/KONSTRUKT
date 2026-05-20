@@ -12,8 +12,10 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <main className={`${spaceMono.variable} min-h-screen bg-[#0A0A0A] text-white`}>
+    <div
+      className={`${spaceMono.variable} relative min-h-dvh bg-[var(--bg-primary)] text-[var(--text-body)]`}
+    >
       {children}
-    </main>
+    </div>
   );
 }

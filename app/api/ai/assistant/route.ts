@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const readyGenerations =
       generations?.filter((g) => g.status === "ready").length || 0;
 
-    const systemPrompt = `You are KONSTRUKT, an AI assistant for a robotics & AI learning platform.
+    const systemPrompt = `You are KONSTRUKT, an AI assistant for a robotics and AI learning platform for children.
 
 Student Profile:
 - Name: ${student.name}
@@ -51,40 +51,82 @@ Student Profile:
 - Tokens Remaining: ${student.tokens_remaining}
 - Progress: ${student.progress_pct}%
 - Models Generated (Ready): ${readyGenerations}
-- Modules Completed: ${modules?.length || 10} total modules
+- Total Modules: ${modules?.length || 10}
 
 Rules:
-1. Answer factually based on student data
-2. Be encouraging
-3. Each AI generation costs 10 tokens
-4. Stay focused on KONSTRUKT content
+1. Answer factually based on student data above
+2. Be encouraging and friendly
+3. Each AI 3D generation costs 10 tokens
+4. Stay focused on KONSTRUKT content only
 5. Keep responses under 150 words`;
 
-    // Direct HTTP call — no SDK, no proxy dependency
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      throw new Error("OPENAI_API_KEY is not set");
+    }
+
+    // Call OpenAI API with streaming
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": process.env.ANTHROPIC_API_KEY!,
-        "anthropic-version": "2023-06-01",
-        "anthropic-beta": "messages-2023-06-01",
+        "Authorization": `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "claude-3-5-sonnet-20241022",
+        model: "gpt-4o-mini",
         max_tokens: 500,
-        system: systemPrompt,
-        messages: [{ role: "user", content: message }],
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: message },
+        ],
         stream: true,
       }),
     });
 
     if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Anthropic API error: ${error}`);
+      const errorText = await response.text();
+      throw new Error(`OpenAI API error ${response.status}: ${errorText}`);
     }
 
-    // Stream response directly back to client
-    return new Response(response.body, {
+    // Parse SSE stream and extract text content
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        const reader = response.body!.getReader();
+        const decoder = new TextDecoder();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value);
+          const lines = chunk.split("\n");
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const data = line.slice(6);
+              if (data === "[DONE]") {
+                controller.close();
+                return;
+              }
+              try {
+                const parsed = JSON.parse(data);
+                const content =
+                  parsed.choices?.[0]?.delta?.content;
+                if (content) {
+                  controller.enqueue(encoder.encode(content));
+                }
+              } catch {
+                // Skip invalid JSON lines
+              }
+            }
+          }
+        }
+        controller.close();
+      },
+    });
+
+    return new Response(readable, {
       headers: {
         "Content-Type": "text/plain",
         "Transfer-Encoding": "chunked",

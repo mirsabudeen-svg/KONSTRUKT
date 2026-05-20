@@ -1,6 +1,7 @@
 // app/components/ai-chat-widget.tsx
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 interface Message {
@@ -105,56 +106,76 @@ export function AIChatWidget() {
   return (
     <div className="flex flex-col h-full bg-[var(--bg-primary)] rounded-lg overflow-hidden border border-[var(--border-default)]">
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex ${
-              message.role === "user" ? "justify-end" : "justify-start"
-            }`}
-          >
-            <div
-              className={`max-w-xs px-4 py-3 rounded-md ${
-                message.role === "user"
-                  ? "bg-[var(--accent-intelligence)] text-[var(--bg-primary)] rounded-br-none"
-                  : "bg-[var(--bg-surface-1)] text-white rounded-bl-none border border-[var(--border-default)]"
+        <AnimatePresence initial={false}>
+          {messages.map((message) => (
+            <motion.div
+              key={message.id}
+              layout
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.96 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className={`flex ${
+                message.role === "user" ? "justify-end" : "justify-start"
               }`}
             >
-              <p className="font-primary text-sm leading-relaxed break-words">
-                {message.content}
-              </p>
-              <span
-                className={`text-xs mt-2 block ${
+              <div
+                className={`max-w-xs px-4 py-3 rounded-md ${
                   message.role === "user"
-                    ? "text-[var(--bg-primary)] opacity-70"
-                    : "text-gray-500"
+                    ? "bg-[var(--accent-intelligence)] text-[var(--bg-primary)] rounded-br-none"
+                    : "bg-[var(--bg-surface-1)] text-white rounded-bl-none border border-[var(--border-default)]"
                 }`}
               >
-                {message.timestamp.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
-            </div>
-          </div>
-        ))}
-
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="bg-[var(--bg-surface-1)] text-white px-4 py-3 rounded-md border border-[var(--border-default)] rounded-bl-none">
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-[var(--accent-intelligence)] rounded-full animate-bounce"></div>
-                <div
-                  className="w-2 h-2 bg-[var(--accent-intelligence)] rounded-full animate-bounce"
-                  style={{ animationDelay: "0.1s" }}
-                ></div>
-                <div
-                  className="w-2 h-2 bg-[var(--accent-intelligence)] rounded-full animate-bounce"
-                  style={{ animationDelay: "0.2s" }}
-                ></div>
+                <p className="font-primary text-sm leading-relaxed break-words">
+                  {message.content}
+                </p>
+                <span
+                  className={`text-xs mt-2 block ${
+                    message.role === "user"
+                      ? "text-[var(--bg-primary)] opacity-70"
+                      : "text-gray-500"
+                  }`}
+                >
+                  {message.timestamp.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {isLoading && (
+            <motion.div
+              key="typing-indicator"
+              initial={{ opacity: 0, y: 8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="flex justify-start"
+            >
+              <div className="bg-[var(--bg-surface-1)] text-white px-4 py-3 rounded-md border border-[var(--border-default)] rounded-bl-none">
+                <div className="flex items-center space-x-2 h-5">
+                  {[0, 1, 2].map((index) => (
+                    <motion.span
+                      key={index}
+                      className="w-2 h-2 bg-[var(--accent-intelligence)] rounded-full block"
+                      animate={{ y: [0, -6, 0] }}
+                      transition={{
+                        duration: 0.6,
+                        repeat: Infinity,
+                        delay: index * 0.15,
+                        ease: "easeInOut",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div ref={messagesEndRef} />
       </div>

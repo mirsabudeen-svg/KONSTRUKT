@@ -18,44 +18,15 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--bg-primary)",
-        fontFamily: "var(--font-primary)",
-        color: "var(--text-primary)",
-        display: "grid",
-        gridTemplateColumns: "minmax(220px, 20%) 1fr",
-      }}
-    >
+    <div className="grid min-h-dvh grid-cols-1 bg-[var(--bg-primary)] font-[family-name:var(--font-mono)] text-[var(--text-primary)] lg:grid-cols-[minmax(220px,240px)_1fr]">
       <AdminSidebar />
-      <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <header
-          style={{
-            height: 64,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "0 var(--space-8)",
-            borderBottom: "1px solid var(--border-default)",
-            background: "var(--bg-primary)",
-            position: "sticky",
-            top: 0,
-            zIndex: 1100,
-          }}
-        >
-          <h1
-            style={{
-              margin: 0,
-              fontSize: "1.5rem",
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-            }}
-          >
+      <div className="flex min-w-0 flex-col">
+        <header className="glass-panel sticky top-0 z-[var(--z-sticky)] flex h-16 items-center border-b border-[var(--border-default)] px-6 md:px-8">
+          <h1 className="font-mono-label text-xs tracking-widest text-[var(--text-primary)]">
             ADMIN DASHBOARD
           </h1>
         </header>
-        <main style={{ padding: "var(--space-8)", flex: 1 }}>{children}</main>
+        <main className="flex-1 p-6 md:p-8">{children}</main>
       </div>
     </div>
   );
