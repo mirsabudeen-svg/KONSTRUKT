@@ -3,6 +3,8 @@ import { requireAdmin } from "@/lib/admin-utils";
 import type { StudentRecord } from "@/lib/student";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+export const runtime = "nodejs";
+
 export async function GET() {
   const gate = await requireAdmin();
 

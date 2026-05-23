@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import type { StudentRecord } from "@/lib/student";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+export const runtime = "nodejs";
+
 type CreateStudentBody = {
   clerk_id?: string;
   email?: string;

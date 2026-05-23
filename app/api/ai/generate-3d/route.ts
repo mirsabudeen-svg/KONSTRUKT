@@ -4,10 +4,11 @@ import { GENERATION_TOKEN_COST } from "@/lib/ai-generation";
 import { createTextTo3dTask, pollTextTo3dTask } from "@/lib/meshy";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+export const runtime = "nodejs";
+export const maxDuration = 90;
+
 const MAX_POLLS = 30;
 const POLL_INTERVAL = 3000;
-
-export const maxDuration = 90;
 
 type GenerateBody = {
   prompt?: string;

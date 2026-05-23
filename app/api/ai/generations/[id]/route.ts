@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { GENERATION_TOKEN_COST } from "@/lib/ai-generation";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+export const runtime = "nodejs";
+
 type RouteContext = {
   params: Promise<{ id: string }>;
 };

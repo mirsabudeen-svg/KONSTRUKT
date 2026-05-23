@@ -1,5 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
+import { anthropicClient } from "@/lib/anthropic-client";
 import { scorePromptQuality } from "@/lib/gripper-specs";
+
+export const runtime = "nodejs";
 
 interface ValidateDesignRequest {
   prompt: string;
@@ -19,7 +22,7 @@ export async function POST(req: Request) {
     if (!prompt || typeof prompt !== "string") {
       return new Response(
         JSON.stringify({ error: "Prompt is required" }),
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -27,45 +30,28 @@ export async function POST(req: Request) {
 
     let improvements: string[] = [];
     if (validation.score < 75) {
-      const apiKey = process.env.OPENAI_API_KEY;
-      if (!apiKey) {
-        throw new Error("OPENAI_API_KEY is not set");
-      }
-
       const failedChecks = validation.results
         .filter((r) => !r.passed)
         .map((r) => r.rule);
 
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          max_tokens: 500,
-          messages: [
-            {
-              role: "user",
-              content: `The following design prompt failed validation checks: ${failedChecks.join(", ")}
+      const response = await anthropicClient.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 500,
+        messages: [
+          {
+            role: "user",
+            content: `The following design prompt failed validation checks: ${failedChecks.join(", ")}
 
 Here's the prompt:
 "${prompt}"
 
 Provide 3-4 specific suggestions to improve this prompt to meet all engineering requirements. Keep suggestions concise and actionable.`,
-            },
-          ],
-        }),
+          },
+        ],
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`OpenAI API error ${response.status}: ${errorText}`);
-      }
-
-      const data = await response.json();
-      const text = data.choices?.[0]?.message?.content || "";
+      const text =
+        response.content[0]?.type === "text" ? response.content[0].text : "";
       if (text) {
         improvements = text
           .split("\n")
@@ -96,7 +82,7 @@ Provide 3-4 specific suggestions to improve this prompt to meet all engineering 
       }),
       {
         headers: { "Content-Type": "application/json" },
-      }
+      },
     );
   } catch (error) {
     console.error("[Design Validation Error]", error);
@@ -105,7 +91,7 @@ Provide 3-4 specific suggestions to improve this prompt to meet all engineering 
         error:
           error instanceof Error ? error.message : "Internal server error",
       }),
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

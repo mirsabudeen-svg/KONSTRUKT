@@ -1,6 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+
 function isAllowedModelHost(hostname: string) {
   if (hostname === "assets.meshy.ai") return true;
   if (hostname.endsWith(".supabase.co")) return true;

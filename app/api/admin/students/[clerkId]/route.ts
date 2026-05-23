@@ -4,6 +4,8 @@ import type { AiGenerationRecord } from "@/lib/ai-generation";
 import type { StudentRecord } from "@/lib/student";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+export const runtime = "nodejs";
+
 type RouteContext = {
   params: Promise<{ clerkId: string }>;
 };

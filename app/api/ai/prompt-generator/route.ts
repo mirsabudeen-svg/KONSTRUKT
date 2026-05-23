@@ -1,10 +1,14 @@
 import { auth } from "@clerk/nextjs/server";
+import { anthropicClient } from "@/lib/anthropic-client";
 import {
   GRIPPER_ENGINEERING_SPEC,
   PROMPT_TEMPLATE,
   VALIDATION_CHECKLIST,
   scorePromptQuality,
 } from "@/lib/gripper-specs";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 interface GeneratePromptRequest {
   userDescription: string;
@@ -34,13 +38,8 @@ export async function POST(req: Request) {
         JSON.stringify({
           error: "userDescription is required",
         }),
-        { status: 400 }
+        { status: 400 },
       );
-    }
-
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
-      throw new Error("OPENAI_API_KEY is not set");
     }
 
     const systemPrompt = `You are an expert mechanical engineer and STEM robotics educator.
@@ -75,38 +74,26 @@ Output a structured engineering prompt that a 3D model generation AI can follow 
 
 Format the output as a clean, copyable prompt that students can paste directly into the AI Design Studio.`;
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        max_tokens: 1500,
-        messages: [
-          { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content: `Student request: "${userDescription}"
+    const response = await anthropicClient.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1500,
+      system: systemPrompt,
+      messages: [
+        {
+          role: "user",
+          content: `Student request: "${userDescription}"
 
 Arm scale: ${armScale}
 Purpose: ${purpose}
 Material: ${material}
 
 Generate a detailed engineering prompt for creating a ${armScale}-scale robotic arm design that follows all mandatory specifications.`,
-          },
-        ],
-      }),
+        },
+      ],
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`OpenAI API error ${response.status}: ${errorText}`);
-    }
-
-    const data = await response.json();
-    const generatedPrompt = data.choices?.[0]?.message?.content || "";
+    const generatedPrompt =
+      response.content[0]?.type === "text" ? response.content[0].text : "";
 
     const validation = scorePromptQuality(generatedPrompt);
 
@@ -139,7 +126,7 @@ Generate a detailed engineering prompt for creating a ${armScale}-scale robotic 
       }),
       {
         headers: { "Content-Type": "application/json" },
-      }
+      },
     );
   } catch (error) {
     console.error("[Prompt Generator Error]", error);
@@ -148,7 +135,7 @@ Generate a detailed engineering prompt for creating a ${armScale}-scale robotic 
         error:
           error instanceof Error ? error.message : "Internal server error",
       }),
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

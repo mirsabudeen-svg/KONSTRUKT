@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import type { AiGenerationRecord } from "@/lib/ai-generation";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+export const runtime = "nodejs";
+
 export async function GET() {
   const { userId } = await auth();
 
